@@ -656,6 +656,47 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
   window.addEventListener("afterprint",function(){document.documentElement.style.display="";});
 })();
 </script>
+<!-- BLOQUEIO_EXTENSOES_V1 (09/12/2026): contra extensões de "liberar cópia" / "copiar texto" — apaga qualquer seleção fora dos campos,
+     esvazia a área de transferência em toda cópia, devolve o bloqueio se alguém tirar e remove estilos/elementos injetados por extensões -->
+<script>
+(function(){
+  var D=document,W=window,CSS=(D.getElementById("kv-bloqueio")||{}).textContent||"";
+  function campo(n){n=n&&n.nodeType===3?n.parentNode:n;return !!(n&&n.closest&&n.closest('input,textarea,[contenteditable="true"]'));}
+  function limpaSel(){try{var s=W.getSelection&&W.getSelection();if(s&&s.rangeCount&&!s.isCollapsed&&!campo(s.anchorNode)&&!campo(D.activeElement))s.removeAllRanges();}catch(_){}}
+  function vazio(e){if(campo(e.target)&&campo(D.activeElement))return;try{e.clipboardData&&e.clipboardData.setData("text/plain","");e.clipboardData&&e.clipboardData.setData("text/html","");}catch(_){}e.preventDefault();e.stopImmediatePropagation();}
+  ["copy","cut"].forEach(function(t){W.addEventListener(t,vazio,true);D.addEventListener(t,vazio,true);});
+  ["contextmenu","selectstart","dragstart"].forEach(function(t){W.addEventListener(t,function(e){if(!campo(e.target)){e.preventDefault();e.stopImmediatePropagation();}},true);});
+  D.addEventListener("selectionchange",limpaSel,true);
+  W.addEventListener("mouseup",limpaSel,true);W.addEventListener("keyup",limpaSel,true);W.addEventListener("touchend",limpaSel,true);
+  // cópia feita por script (botão de extensão que chama execCommand ou a API de área de transferência)
+  try{var ex=D.execCommand;D.execCommand=function(c){if(/^(copy|cut)$/i.test(String(c))&&!campo(D.activeElement))return false;return ex.apply(D,arguments);};}catch(_){}
+  try{var cb=navigator.clipboard;if(cb){var nao=function(){return Promise.reject(new Error("bloqueado"));};Object.defineProperty(cb,"writeText",{value:nao});Object.defineProperty(cb,"write",{value:nao});}}catch(_){}
+  // extensão que tira os bloqueios (oncopy=null, oncontextmenu=null, estilo user-select:text): devolve
+  function nosso(n){return n&&(n.id==="kv-bloqueio"||n.hasAttribute&&n.hasAttribute("data-kv"));}
+  function devolve(){
+    var st=D.getElementById("kv-bloqueio");
+    if(!st||!st.isConnected){st=D.createElement("style");st.id="kv-bloqueio";st.textContent=CSS;(D.head||D.documentElement).appendChild(st);}
+    else if(st.textContent!==CSS)st.textContent=CSS;
+    if(st.disabled)st.disabled=false;
+    if(st.nextElementSibling&&D.head&&st.parentNode===D.head)D.head.appendChild(st); /* fica por último: vence estilo injetado depois */
+    ["oncopy","oncut","oncontextmenu","onselectstart","ondragstart"].forEach(function(p){if(D[p]!==null||(D.body&&D.body[p]!==null)){try{D[p]=null;if(D.body)D.body[p]=null;}catch(_){}}});
+    limpaSel();
+  }
+  function estranho(n){
+    if(!n||n.nodeType!==1||nosso(n))return false;
+    var tg=n.tagName,src=String(n.src||n.href||"");
+    if(/^(chrome|moz|safari-web|ms-browser)-extension:/i.test(src))return true;
+    if(tg==="STYLE"&&/user-select\s*:\s*(text|auto|all)/i.test(n.textContent||""))return true;
+    return false;
+  }
+  var mo=new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var a=ms[i].addedNodes;for(var j=0;j<a.length;j++)if(estranho(a[j]))try{a[j].remove();}catch(_){}}});
+  function liga(){mo.observe(D.documentElement,{childList:true,subtree:true});devolve();}
+  if(D.documentElement)liga();
+  W.addEventListener("DOMContentLoaded",devolve);W.addEventListener("load",devolve);
+  setInterval(devolve,700); /* leve: só confere e reaplica, sem animação nem leitura de layout */
+})();
+</script>
+
 </head>
 <body>
 <div class="progress" id="progress" aria-hidden="true"></div>
