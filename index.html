@@ -722,6 +722,31 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
 .contact .wrap{padding-block:clamp(64px,8vw,110px)!important}
 @media(prefers-reduced-motion:reduce){.pcase{transition:none}.pcase:hover{transform:none}}
 .segtr .lg-diniz img{height:30px;width:auto}
+/* PORTFOLIO_V2: vitrine escura, grafite + dourado, sem animação contínua */
+.port.dark{position:relative;background:radial-gradient(1100px 520px at 85% -10%,rgba(245,183,0,.10),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(42,58,79,.55),transparent 60%),#16191E;color:#F2F3F5;overflow:hidden}
+.port.dark .chip.live{background:rgba(42,58,79,.55);border-color:rgba(180,188,200,.22);color:#F2F3F5}
+.port.dark .sec-head h2{color:#FFFFFF}.port.dark .sec-head h2 em{color:#F5B700}
+.port.dark .port-sub{color:#B4BCC8}.port.dark .port-sub small{color:#7D8796}
+.port.dark .port-grid{gap:32px}
+.port.dark .pcase{background:linear-gradient(180deg,#232A33,#1C2128);border:1px solid rgba(180,188,200,.14);box-shadow:0 24px 60px -28px rgba(0,0,0,.7)}
+.port.dark .pcase:hover{transform:translateY(-6px);border-color:rgba(245,183,0,.55);box-shadow:0 34px 70px -30px rgba(0,0,0,.8),0 0 0 1px rgba(245,183,0,.25)}
+.port.dark .pframe{margin:14px 14px 0;border-radius:12px;overflow:hidden;border:1px solid rgba(180,188,200,.16);background:#0F1216}
+.port.dark .pbar{background:#20262E;height:30px}
+.port.dark .pbar i:nth-child(1){background:#E5675A;opacity:.85}.port.dark .pbar i:nth-child(2){background:#F5B700;opacity:.85}.port.dark .pbar i:nth-child(3){background:#4CB782;opacity:.85}
+.port.dark .pbar span{background:#151A20;color:#AAB3BF;border:1px solid rgba(180,188,200,.12)}
+.port.dark .pframe img{transition:transform .5s ease}
+.port.dark .pcase:hover .pframe img{transform:scale(1.025)}
+.port.dark .pinfo{padding:22px 24px 26px}
+.pbrand{display:flex;align-items:center;gap:12px;min-height:40px}
+.pbrand .pl-btl{height:40px;width:auto;filter:brightness(0) invert(1);opacity:.92}
+.pbrand .pl-diniz{height:34px;width:auto}
+.port.dark .pinfo h3{color:#FFFFFF;font-size:21px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.port.dark .pinfo p{color:#B4BCC8}
+.port.dark .ptags li{background:rgba(42,58,79,.5);border-color:rgba(180,188,200,.18);color:#DDE2E8}
+.port.dark .plink{color:#F5B700;border-bottom-color:rgba(245,183,0,.5)}
+.port.dark .pcase:hover .plink b{transform:translate(2px,-2px)}.port.dark .plink b{display:inline-block;transition:transform .2s ease}
+@media(prefers-reduced-motion:reduce){.port.dark .pframe img,.port.dark .plink b{transition:none}.port.dark .pcase:hover .pframe img{transform:none}}
 </style>
 </head>
 <body>
@@ -786,20 +811,20 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
     </div>
   </section>
 
-  <section class="port" id="portfolio">
+  <section class="port dark" id="portfolio">
     <div class="wrap">
       <div class="sec-head rise"><div class="chip live"><i></i>01 — Portfólio</div><h2>Sistemas em <em class="serif">produção.</em></h2><p class="port-sub">Feitos pela Karyvon e usados todo dia por transportadoras. <small>Telas reais dos sistemas; nomes de clientes e números trocados por exemplos.</small></p></div>
       <div class="port-grid">
         <a class="pcase rise" href="https://sistemabtl.com.br/" target="_blank" rel="noopener">
           <div class="pframe"><div class="pbar"><i></i><i></i><i></i><span>sistemabtl.com.br</span></div>
             <picture><source srcset="brand/port-btl.webp" type="image/webp"><img src="brand/port-btl.jpg" alt="Dashboard do Sistema BTL, com nomes de clientes trocados por exemplos" width="1400" height="584" loading="lazy" decoding="async"></picture></div>
-          <div class="pinfo"><h3>Sistema BTL</h3><p>TMS completo da BTL Express: CT-e, MDF-e, CIOT, embarques, frota e financeiro num lugar só.</p>
+          <div class="pinfo"><div class="pbrand"><img src="brand/btl.png?v=2" alt="" class="pl-btl" width="52" height="40" loading="lazy"><h3>Sistema BTL</h3></div><p>TMS completo da BTL Express: CT-e, MDF-e, CIOT, embarques, frota e financeiro num lugar só.</p>
             <ul class="ptags"><li>TMS</li><li>CT-e · MDF-e</li><li>CIOT</li><li>Financeiro</li></ul><span class="plink">Ver sistema <b aria-hidden="true">↗</b></span></div>
         </a>
-        <a class="pcase rise" href="https://diniz.sistemabtl.com.br/" target="_blank" rel="noopener">
-          <div class="pframe"><div class="pbar"><i></i><i></i><i></i><span>diniz.sistemabtl.com.br</span></div>
+        <a class="pcase rise" href="https://dinizexpress.com.br/" target="_blank" rel="noopener">
+          <div class="pframe"><div class="pbar"><i></i><i></i><i></i><span>dinizexpress.com.br</span></div>
             <picture><source srcset="brand/port-diniz.webp" type="image/webp"><img src="brand/port-diniz.jpg" alt="Dashboard do sistema da Diniz Express, com dados de exemplo" width="1400" height="584" loading="lazy" decoding="async"></picture></div>
-          <div class="pinfo"><h3>Diniz Express</h3><p>A mesma plataforma implantada para outra transportadora, com marca, cores e dados próprios.</p>
+          <div class="pinfo"><div class="pbrand"><img src="brand/diniz-branco.png" alt="" class="pl-diniz" width="148" height="36" loading="lazy"><h3 class="sr">Diniz Express</h3></div><p>A mesma plataforma implantada para outra transportadora, com marca, cores e dados próprios.</p>
             <ul class="ptags"><li>Multiempresa</li><li>Marca própria</li><li>Fiscal</li><li>Frota</li></ul><span class="plink">Ver sistema <b aria-hidden="true">↗</b></span></div>
         </a>
       </div>
