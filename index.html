@@ -779,14 +779,14 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
 .port.dark .plink{color:#F5B700;border-bottom-color:rgba(245,183,0,.5)}
 .port.dark .pcase:hover .plink b{transform:translate(2px,-2px)}.port.dark .plink b{display:inline-block;transition:transform .2s ease}
 @media(prefers-reduced-motion:reduce){.port.dark .pframe img,.port.dark .plink b{transition:none}.port.dark .pcase:hover .pframe img{transform:none}}
-/* ===== PORT_VIDEO_V2: câmera passeando pela tela real do sistema (só transform/opacity) ===== */
-.pv{position:relative;width:100%;aspect-ratio:1400/584;overflow:hidden;background:#0F1216}
+/* ===== PORT_VIDEO_V3: abas reais do sistema, cursor clica no menu e a tela troca (só transform/opacity) ===== */
+.pv{position:relative;width:100%;aspect-ratio:1400/800;overflow:hidden;background:#F4F2F3}
 .pv-on picture{display:none}
-.pv-cam{position:absolute;inset:0;transform-origin:0 0;transition:transform 1.5s cubic-bezier(.65,0,.35,1);will-change:transform}
-.port .pframe .pv-cam img{display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;transform:none!important;transition:none}
-.pv-cur{position:absolute;left:0;top:0;z-index:3;width:20px;height:20px;transition:transform 1.3s cubic-bezier(.45,0,.2,1);pointer-events:none}
-.pv-cur svg{width:20px;height:20px;fill:#1E2228;stroke:#FFFFFF;stroke-width:1.4}
-.pv-cur::after{content:"";position:absolute;left:-12px;top:-12px;width:26px;height:26px;border-radius:50%;background:#F5B700;opacity:0}
+.port .pframe .pv img{position:absolute;inset:0;display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;opacity:0;transform:none!important;transition:opacity .6s ease}
+.port .pframe .pv img.on{opacity:1}
+.pv-cur{position:absolute;left:0;top:0;z-index:3;width:18px;height:18px;transition:transform 1.1s cubic-bezier(.45,0,.2,1);pointer-events:none}
+.pv-cur svg{display:block;width:18px;height:18px;fill:#1E2228;stroke:#FFFFFF;stroke-width:1.5}
+.pv-cur::after{content:"";position:absolute;left:-11px;top:-11px;width:24px;height:24px;border-radius:50%;background:#F5B700;opacity:0}
 .pv-cur.clk::after{animation:pvclk .55s ease-out}
 .pv-bar{display:flex;gap:8px;padding:9px 12px 10px;background:#151A20}
 .pv-seg{flex:1;min-width:0;font:500 10.5px var(--sans);color:#7D8796;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
@@ -795,10 +795,10 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
 .pv-seg i::after{content:"";display:block;height:100%;background:#F5B700;transform:scaleX(0);transform-origin:left}
 .pv-seg.ok i::after{transform:scaleX(1)}
 .pv-seg.on i::after{animation:pvfill var(--dur,4s) linear both}
-@keyframes pvclk{0%{opacity:.5;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes pvclk{0%{opacity:.55;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
 @keyframes pvfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .pv.pz .pv-cur::after,.pv-bar.pz .pv-seg i::after{animation-play-state:paused}
-@media (prefers-reduced-motion: reduce){.pv-cam,.pv-cur{transition:none}.pv-cur{display:none}.pv-seg i::after{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.port .pframe .pv img,.pv-cur{transition:none}.pv-cur{display:none}.pv-seg i::after{animation:none!important}}
 /* ===== KPROD_V1: sistema, implantação e planos (sem preços) ===== */
 .kprod{background:#F2F3F5;color:#1E2228}
 .kprod .wrap,.kplans .wrap{padding-block:clamp(56px,7vw,96px)}
@@ -1211,30 +1211,30 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
 })();
 </script>
 <script>
-/* PORT_VIDEO_V2: telas reais, câmera em capítulos */
+/* PORT_VIDEO_V3: telas reais (dados trocados por exemplos); o cursor clica no próximo item do menu */
 (function(){
-  var CH=[{lab:'Visão geral',s:1,c:[.5,.5],p:[.24,.37]},
-          {lab:'Indicadores',s:1.6,c:[.5,.55],p:[.45,.53]},
-          {lab:'Movimento',s:1.75,c:[.42,.82],p:[.64,.8]},
-          {lab:'Últimos CT-e',s:2.1,c:[.86,.82],p:[.83,.75]}],DUR=4200;
+  var SHOTS={
+    btl:[{k:'dashboard',lab:'Dashboard',go:[.07,.372]},{k:'embarques',lab:'Embarques',go:[.08,.41]},{k:'agendamentos',lab:'Agendamentos',go:[.1,.526]},{k:'rastreamento',lab:'Rastreamento',go:[.06,.142]}],
+    diniz:null
+  },DUR=4600;
   var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function cl(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
   [].forEach.call(document.querySelectorAll('.pv[data-brand]'),function(el){
-    var fr=el.closest('.pframe'),img=fr.querySelector('picture img'),src=fr.querySelector('picture source');
-    el.innerHTML='<div class="pv-cam"><img alt="" src="'+(src?src.getAttribute('srcset'):img.getAttribute('src'))+'" decoding="async"></div><span class="pv-cur"><svg viewBox="0 0 24 24"><path d="M4 2.5l15 8.6-6.6 1.6 3.6 7.1-2.8 1.4-3.6-7.1L4.8 19z"/></svg></span>';
+    var b=el.getAttribute('data-brand'),L=SHOTS[b];if(!L)return;
+    var fr=el.closest('.pframe');
+    el.innerHTML=L.map(function(s,i){return '<img alt="" decoding="async" src="brand/port-'+b+'-'+s.k+'.webp">'}).join('')+'<span class="pv-cur"><svg viewBox="0 0 24 24"><path d="M4 2.5l15 8.6-6.6 1.6 3.6 7.1-2.8 1.4-3.6-7.1L4.8 19z"/></svg></span>';
     var bar=document.createElement('div');bar.className='pv-bar';bar.style.setProperty('--dur',DUR+'ms');
-    bar.innerHTML=CH.map(function(c){return '<span class="pv-seg">'+c.lab+'<i></i></span>'}).join('');
+    bar.innerHTML=L.map(function(s){return '<span class="pv-seg">'+s.lab+'<i></i></span>'}).join('');
     fr.appendChild(bar);fr.classList.add('pv-on');
-    var cam=el.firstChild,cur=el.querySelector('.pv-cur'),segs=[].slice.call(bar.children),i=0,T=[],on=false;
-    function show(k){
-      var c=CH[k],tx=cl(.5-c.c[0]*c.s,1-c.s,0),ty=cl(.5-c.c[1]*c.s,1-c.s,0);
-      cam.style.transform='translate('+(tx*100)+'%,'+(ty*100)+'%) scale('+c.s+')';
-      var W=el.clientWidth,H=el.clientHeight;
-      cur.style.transform='translate('+((c.p[0]*c.s+tx)*W)+'px,'+((c.p[1]*c.s+ty)*H)+'px)';
-      segs.forEach(function(g,n){g.classList.toggle('ok',n<k);g.classList.remove('on')});void segs[k].offsetWidth;segs[k].classList.add('on');
+    var imgs=el.querySelectorAll('img'),cur=el.querySelector('.pv-cur'),segs=[].slice.call(bar.children),i=0,T=[],on=false;
+    function put(p){cur.style.transform='translate('+(p[0]*el.clientWidth)+'px,'+(p[1]*el.clientHeight)+'px)'}
+    function show(k){[].forEach.call(imgs,function(im,n){im.classList.toggle('on',n===k)});segs.forEach(function(g,n){g.classList.toggle('ok',n<k);g.classList.remove('on')});void segs[k].offsetWidth;segs[k].classList.add('on')}
+    function step(){
+      show(i);var s=L[i];
+      T.push(setTimeout(function(){put(s.go)},DUR-1900));
+      T.push(setTimeout(function(){cur.classList.remove('clk');void cur.offsetWidth;cur.classList.add('clk')},DUR-650));
+      T.push(setTimeout(function(){i=(i+1)%L.length;step()},DUR));
     }
-    function step(){show(i);T.push(setTimeout(function(){cur.classList.remove('clk');void cur.offsetWidth;cur.classList.add('clk')},1700));T.push(setTimeout(function(){i=(i+1)%CH.length;step()},DUR))}
-    show(0);if(reduce)return;
+    show(0);put([.55,.6]);if(reduce)return;
     function run(v){if(v===on)return;on=v;el.classList.toggle('pz',!v);bar.classList.toggle('pz',!v);T.forEach(clearTimeout);T=[];if(v)step()}
     if('IntersectionObserver' in window)new IntersectionObserver(function(es){run(es[0].isIntersecting)},{threshold:.3}).observe(el);else run(true);
   });
