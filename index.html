@@ -1197,5 +1197,171 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
   var sb=document.querySelector('.segbar');if(sb)new IntersectionObserver(function(es){sb.classList.toggle('off',!es[0].isIntersecting)}).observe(sb);
 })();
 </script>
+<!-- AGENDA_V1: mini calendário de diagnóstico (só front, sem envio) -->
+<style id="agenda-css">
+.ag{border:0;padding:0;margin:auto;width:min(860px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border-radius:22px;background:#FFFFFF;color:#1E2228;box-shadow:0 40px 90px -30px rgba(16,20,26,.55);overflow:hidden;font-family:var(--sans)}
+.ag::backdrop{background:rgba(22,25,30,.55)}
+.ag[open]{animation:agin .25s ease-out}
+.ag[open]::backdrop{animation:agfade .25s ease-out}
+@keyframes agin{from{opacity:0;transform:translateY(10px)}}
+@keyframes agfade{from{opacity:0}}
+.ag-in{display:grid;grid-template-columns:260px 1fr;max-height:calc(100dvh - 32px)}
+.ag-side{padding:30px 26px;background:#F2F3F5;border-right:1px solid #E4E7EC;display:flex;flex-direction:column;gap:14px}
+.ag-side .km{width:34px;height:34px}.ag-side .km .kh{fill:#1E2228}.ag-side .km .kb{fill:#F5B700;animation:none}
+.ag-side small{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#7D8796}
+.ag-side h3{font-size:24px;line-height:1.15;letter-spacing:-.02em;font-weight:700}
+.ag-meta{display:flex;flex-direction:column;gap:10px;margin-top:6px;font-size:14.5px;color:#4A5361}
+.ag-meta span{display:flex;align-items:center;gap:10px}
+.ag-meta svg{width:18px;height:18px;flex:none;fill:none;stroke:#2A3A4F;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ag-pick{margin-top:auto;padding:12px 14px;border-radius:12px;background:#FFFFFF;border:1px solid #E4E7EC;font-size:14px;color:#1E2228;display:none}
+.ag-pick.on{display:block}.ag-pick b{display:block;font-size:12px;font-weight:500;color:#7D8796;margin-bottom:2px}
+.ag-main{position:relative;padding:28px 30px 30px;overflow:auto}
+.ag-x{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid #E4E7EC;background:#FFFFFF;color:#1E2228;font-size:20px;line-height:1;cursor:pointer}
+.ag-x:hover{background:#F2F3F5}
+.ag-main h4{font-size:18px;font-weight:700;letter-spacing:-.01em;margin-bottom:18px;padding-right:44px}
+.ag-cols{display:grid;grid-template-columns:1fr 190px;gap:26px}
+.ag-cols.solo{grid-template-columns:1fr}
+.ag-mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ag-mh strong{font-size:15.5px;font-weight:600}
+.ag-nav{display:flex;gap:6px}
+.ag-nav button{width:34px;height:34px;border-radius:50%;border:1px solid #E4E7EC;background:#FFFFFF;color:#1E2228;font-size:16px;cursor:pointer}
+.ag-nav button:hover:not(:disabled){border-color:#F5B700}
+.ag-nav button:disabled{opacity:.35;cursor:default}
+.ag-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.ag-grid .wd{font:500 11px var(--mono);letter-spacing:.06em;color:#8A93A0;padding:6px 0;text-transform:uppercase}
+.ag-grid button{aspect-ratio:1;max-height:46px;border:0;border-radius:50%;background:none;font:500 14.5px var(--sans);color:#B4BCC8;cursor:default}
+.ag-grid button.ok{background:#FFF6D6;color:#1E2228;cursor:pointer;font-weight:600}
+.ag-grid button.ok:hover{background:#FFE89A}
+.ag-grid button.sel{background:#1E2228!important;color:#F5B700!important}
+.ag-grid button.hoje{box-shadow:inset 0 0 0 1.5px #B4BCC8}
+.ag-slots{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding-right:2px}
+.ag-slots p{font-size:13.5px;color:#7D8796;margin-bottom:4px}
+.ag-slots .grp{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#8A93A0;margin:6px 0 0}
+.ag-slots button{padding:11px 12px;border-radius:10px;border:1px solid #D7DCE3;background:#FFFFFF;font:600 14.5px var(--sans);color:#1E2228;cursor:pointer;transition:border-color .2s,background .2s}
+.ag-slots button:hover{border-color:#F5B700}
+.ag-slots button.sel{background:#1E2228;border-color:#1E2228;color:#F5B700}
+.ag-next{margin-top:22px;display:flex;justify-content:flex-end}
+.ag-btn{display:inline-flex;align-items:center;gap:10px;padding:13px 24px;border-radius:999px;border:0;background:#F5B700;color:#1E2228;font:600 15px var(--sans);cursor:pointer}
+.ag-btn:disabled{background:#E4E7EC;color:#8A93A0;cursor:default}
+.ag-btn.sec{background:none;color:#4A5361;padding-inline:8px}
+.ag-form{display:flex;flex-direction:column;gap:14px;max-width:440px}
+.ag-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#4A5361}
+.ag-form input,.ag-form textarea{font:400 15px var(--sans);padding:12px 14px;border-radius:10px;border:1px solid #D7DCE3;background:#FFFFFF;color:#1E2228;outline:none}
+.ag-form input:focus,.ag-form textarea:focus{border-color:#F5B700;box-shadow:0 0 0 3px rgba(245,183,0,.18)}
+.ag-form textarea{min-height:76px;resize:vertical}
+.ag-form .err{font-size:13px;color:#C2410C;min-height:1em}
+.ag-acts{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.ag-done{text-align:center;padding:30px 10px 10px}
+.ag-done i{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#FFF6D6;color:#B58700;font-style:normal;font-size:28px;margin-bottom:14px}
+.ag-done h4{padding:0;margin-bottom:8px;font-size:22px}
+.ag-done p{color:#4A5361;font-size:15.5px;line-height:1.55}
+@media (max-width:760px){
+  .ag{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}
+  .ag-in{grid-template-columns:1fr;height:100dvh;max-height:none;grid-template-rows:auto 1fr}
+  .ag-side{padding:18px 20px;border-right:0;border-bottom:1px solid #E4E7EC;gap:6px}
+  .ag-side h3{font-size:19px}.ag-meta{flex-direction:row;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0}.ag-side .km,.ag-pick{display:none!important}
+  .ag-main{padding:20px 18px 26px}
+  .ag-cols{grid-template-columns:1fr}
+  .ag-slots{max-height:none;display:grid;grid-template-columns:repeat(3,1fr)}
+  .ag-slots p,.ag-slots .grp{grid-column:1/-1}
+  .ag-next{position:sticky;bottom:-26px;margin:16px -18px -26px;padding:12px 18px 18px;background:#FFFFFF;border-top:1px solid #E4E7EC}
+  .ag-next .ag-btn{flex:1;justify-content:center}
+}
+@media (prefers-reduced-motion: reduce){.ag[open],.ag[open]::backdrop{animation:none}}
+</style>
+<dialog class="ag" id="agenda" aria-labelledby="ag-t">
+  <div class="ag-in">
+    <aside class="ag-side">
+      <svg class="km" viewBox="0 0 100 100" aria-hidden="true"><path class="kh" d="M15 14 25 5l9 9v72l-9 9-10-9z"/><path class="kb" d="M40 50C49 29 67 13 97 4 89 27 70 43 40 50z"/><path class="kb" d="M40 52C63 56 80 71 91 96 69 86 52 72 40 52z"/></svg>
+      <small>Karyvon</small>
+      <h3 id="ag-t">Diagnóstico da operação</h3>
+      <div class="ag-meta">
+        <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>30 minutos</span>
+        <span><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="12" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg>Chamada de vídeo</span>
+        <span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sem custo</span>
+      </div>
+      <div class="ag-pick" id="ag-pick"><b>Horário escolhido</b><span></span></div>
+    </aside>
+    <div class="ag-main">
+      <button class="ag-x" type="button" aria-label="Fechar" id="ag-x">×</button>
+      <div id="ag-s1">
+        <h4>Escolha a data e o horário</h4>
+        <div class="ag-cols solo" id="ag-cols">
+          <div>
+            <div class="ag-mh"><strong id="ag-mes"></strong><div class="ag-nav"><button type="button" id="ag-prev" aria-label="Mês anterior">‹</button><button type="button" id="ag-nxt" aria-label="Próximo mês">›</button></div></div>
+            <div class="ag-grid" id="ag-grid" role="grid"></div>
+          </div>
+          <div class="ag-slots" id="ag-slots" hidden></div>
+        </div>
+        <div class="ag-next"><button class="ag-btn" type="button" id="ag-go" disabled>Continuar <span>→</span></button></div>
+      </div>
+      <form id="ag-s2" class="ag-form" hidden novalidate>
+        <h4>Seus dados</h4>
+        <label>Nome<input name="nome" autocomplete="name" placeholder="Seu nome"></label>
+        <label>Empresa<input name="empresa" autocomplete="organization" placeholder="Nome da transportadora"></label>
+        <label>E-mail ou WhatsApp<input name="contato" placeholder="Como falamos com você"></label>
+        <label>Sobre a operação <span style="font-weight:400;color:#8A93A0">(opcional)</span><textarea name="msg" placeholder="Frota, o que usa hoje, o que precisa resolver"></textarea></label>
+        <div class="err" id="ag-err" aria-live="polite"></div>
+        <div class="ag-acts"><button class="ag-btn sec" type="button" id="ag-back">← Voltar</button><button class="ag-btn" type="submit">Confirmar agendamento</button></div>
+      </form>
+      <div id="ag-s3" class="ag-done" hidden>
+        <i>✓</i><h4>Agendamento solicitado</h4>
+        <p id="ag-ok"></p>
+        <div class="ag-next" style="justify-content:center"><button class="ag-btn" type="button" id="ag-fim">Fechar</button></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+<script>
+/* AGENDA_V1: seg–sex, 9h–12h e 14h–17h, 30 min, a partir de amanhã, até 60 dias. Só front: não envia nada ainda. */
+(function(){
+  var dlg=document.getElementById('agenda');if(!dlg||!dlg.showModal)return;
+  var $=function(i){return document.getElementById(i)};
+  var SLOTS=['09:00','09:30','10:00','10:30','11:00','11:30','14:00','14:30','15:00','15:30','16:00','16:30'];
+  var FER=['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25'];
+  var hoje=new Date();hoje.setHours(0,0,0,0);
+  var ini=new Date(hoje);ini.setDate(ini.getDate()+1);
+  var fim=new Date(hoje);fim.setDate(fim.getDate()+60);
+  var vis=new Date(ini.getFullYear(),ini.getMonth(),1),dia=null,hora=null;
+  var fmtM=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'}),fmtD=new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
+  function p2(n){return(n<10?'0':'')+n}
+  function livre(d){var w=d.getDay();return w>0&&w<6&&d>=ini&&d<=fim&&FER.indexOf(p2(d.getMonth()+1)+'-'+p2(d.getDate()))<0}
+  function mes(){
+    $('ag-mes').textContent=cap(fmtM.format(vis));
+    $('ag-prev').disabled=vis<=new Date(ini.getFullYear(),ini.getMonth(),1);
+    $('ag-nxt').disabled=new Date(vis.getFullYear(),vis.getMonth()+1,1)>fim;
+    var h=['dom','seg','ter','qua','qui','sex','sáb'].map(function(x){return '<span class="wd">'+x+'</span>'}).join('');
+    var pri=new Date(vis),n=new Date(vis.getFullYear(),vis.getMonth()+1,0).getDate();
+    for(var i=0;i<pri.getDay();i++)h+='<span></span>';
+    for(var d=1;d<=n;d++){var dt=new Date(vis.getFullYear(),vis.getMonth(),d),ok=livre(dt),c=(ok?'ok':'')+(dia&&+dt===+dia?' sel':'')+(+dt===+hoje?' hoje':'');
+      h+='<button type="button" class="'+c+'"'+(ok?' data-d="'+d+'"':' disabled')+' aria-label="'+fmtD.format(dt)+(ok?'':' — indisponível')+'">'+d+'</button>'}
+    $('ag-grid').innerHTML=h;
+  }
+  function slots(){
+    var s=$('ag-slots');if(!dia){s.hidden=true;$('ag-cols').classList.add('solo');return}
+    s.hidden=false;$('ag-cols').classList.remove('solo');
+    s.innerHTML='<p>'+cap(fmtD.format(dia))+'</p><span class="grp">Manhã</span>'+SLOTS.map(function(t,i){return(i===6?'<span class="grp">Tarde</span>':'')+'<button type="button" data-h="'+t+'"'+(t===hora?' class="sel"':'')+'>'+t.replace(':00','h').replace(':30','h30')+'</button>'}).join('');
+  }
+  function resumo(){return fmtD.format(dia)+', às '+hora.replace(':00','h').replace(':30','h30')}
+  function pick(){var ok=dia&&hora;$('ag-go').disabled=!ok;var pk=$('ag-pick');pk.classList.toggle('on',!!ok);if(ok)pk.querySelector('span').textContent=resumo()}
+  function passo(n){['ag-s1','ag-s2','ag-s3'].forEach(function(id,i){$(id).hidden=i!==n-1})}
+  $('ag-grid').addEventListener('click',function(e){var b=e.target.closest('button[data-d]');if(!b)return;dia=new Date(vis.getFullYear(),vis.getMonth(),+b.dataset.d);hora=null;mes();slots();pick()});
+  $('ag-slots').addEventListener('click',function(e){var b=e.target.closest('button[data-h]');if(!b)return;hora=b.dataset.h;slots();pick()});
+  $('ag-prev').onclick=function(){vis=new Date(vis.getFullYear(),vis.getMonth()-1,1);mes()};
+  $('ag-nxt').onclick=function(){vis=new Date(vis.getFullYear(),vis.getMonth()+1,1);mes()};
+  $('ag-go').onclick=function(){passo(2);$('ag-s2').nome.focus()};
+  $('ag-back').onclick=function(){passo(1)};
+  $('ag-s2').addEventListener('submit',function(e){e.preventDefault();var f=e.target,a=f.nome.value.trim(),c=f.contato.value.trim();
+    if(!a||!c){$('ag-err').textContent='Preencha nome e contato.';(!a?f.nome:f.contato).focus();return}
+    $('ag-err').textContent='';$('ag-ok').textContent='Obrigado, '+a.split(' ')[0]+'. Seu diagnóstico ficou para '+resumo()+'. Vamos confirmar pelo contato informado.';passo(3)});
+  function fechar(){dlg.close()}
+  $('ag-x').onclick=fechar;$('ag-fim').onclick=fechar;
+  dlg.addEventListener('click',function(e){if(e.target===dlg)fechar()});
+  dlg.addEventListener('close',function(){document.documentElement.style.overflow=''});
+  function abrir(e){e.preventDefault();dia=null;hora=null;vis=new Date(ini.getFullYear(),ini.getMonth(),1);$('ag-s2').reset();$('ag-err').textContent='';passo(1);mes();slots();pick();document.documentElement.style.overflow='hidden';dlg.showModal()}
+  [].forEach.call(document.querySelectorAll('a'),function(a){if(/Agendar diagn/.test(a.textContent))a.addEventListener('click',abrir)});
+})();
+</script>
 </body>
 </html>
