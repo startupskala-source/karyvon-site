@@ -346,3 +346,19 @@ span.qpill { cursor: default; }
   .qviews { overflow-x: auto; }
   .qview { flex-shrink: 0; }
 }
+
+/* ---------- Ferramentas ---------- */
+.qmonth { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
+.qmonth h3 { margin: 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; min-width: 170px; text-align: center; }
+.qkpis { margin-top: 12px; }
+.qk { flex: 1 1 180px; border-top: 4px solid var(--c); }
+.qk span { font-size: 12.5px; color: var(--text-3); }
+.qrow.done-soft .qname { color: var(--text-2); }
+.qc-html .pix-btn { width: 30px; height: 30px; }
+.ph-row > div:has(> .qtool-ico) { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
+.ph-row > div:has(> .qtool-ico) .qtool-ico { grid-row: span 2; }
+.ph-row > div:has(> .qtool-ico) .page-sub { margin-top: 2px; }
+.qtool-ico + .page-title { font-size: 30px; letter-spacing: -.025em; }
+@media (max-width: 860px) { .qmonth h3 { min-width: 0; font-size: 18px; } .qk { flex-basis: calc(50% - 5px); } }
+.qc-name .qname { flex-shrink: 0; max-width: 75%; }
+.qc-name .qname-sub { flex: 1 1 auto; min-width: 0; white-space: nowrap; }

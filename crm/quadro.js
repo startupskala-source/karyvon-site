@@ -744,3 +744,94 @@ ACTIONS['q-upd-del'] = a => {
         sec.outerHTML = qUpdatesHtml(a.dataset.type, it);
     render();
 };
+/* ---------------- Ferramentas: Financeiro e Serviços como quadros ---------------- */
+QCFG.finance = () => {
+    const now = new Date(), fm = state.fm || (state.fm = { y: now.getFullYear(), m: now.getMonth() });
+    const mk = `${fm.y}-${String(fm.m + 1).padStart(2, '0')}`, t0 = today();
+    const late = (f) => isLate(f);
+    const all = db.finance.filter(f => ((f.due || '').startsWith(mk) || late(f)) && matchQ('fin', f.desc, cname(f.clientId), f.category));
+    const inMonth = db.finance.filter(f => (f.due || '').startsWith(mk));
+    const recPrev = sum(inMonth.filter(f => f.kind !== 'out'), 'value'), recOk = sum(inMonth.filter(f => f.kind !== 'out' && isPaid(f)), 'value');
+    const desp = sum(inMonth.filter(f => f.kind === 'out'), 'value'), despOk = sum(inMonth.filter(f => f.kind === 'out' && isPaid(f)), 'value');
+    const mrr = sum(db.finance.filter(f => f.kind !== 'out' && String(f.recurring) === '1' && !f.spawned), 'value');
+    const saldo = recOk - despOk, monthName = cap(new Date(fm.y, fm.m, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+    const groups = (items) => [
+        { id: 'late', name: 'Atrasados', color: 'red', items: items.filter(late), add: null },
+        { id: 'in', name: 'A receber', color: 'blue', items: items.filter(f => f.kind !== 'out' && !isPaid(f) && !late(f)), add: { kind: 'in' } },
+        { id: 'out', name: 'A pagar', color: 'orange', items: items.filter(f => f.kind === 'out' && !isPaid(f) && !late(f)), add: { kind: 'out' } },
+        { id: 'done', name: 'Pagos e recebidos', color: 'green', items: items.filter(isPaid), add: { kind: 'in', paid: '1' } },
+    ];
+    return {
+        type: 'finance', title: 'Financeiro', sub: `Contas a receber e a pagar · recorrência ativa ${brl(mrr)}/mês`, all, nameL: 'Lançamento', nameKey: 'desc', dateKey: 'due', updates: true,
+        name: f => f.desc || 'Sem descrição', nameSub: f => String(f.recurring) === '1' ? 'mensal' : '', open: f => `data-act="edit" data-type="finance" data-id="${f.id}"`,
+        rowCls: f => isPaid(f) ? 'done-soft' : '',
+        cols: [
+            { k: 'sit', l: 'Situação', w: '130px', kind: 'status', get: f => isPaid(f) ? 'paid' : late(f) ? 'late' : 'open',
+                opts: [{ id: 'open', name: 'Pendente', color: 'orange' }, { id: 'late', name: 'Atrasado', color: 'red' }, { id: 'paid', name: 'Pago', color: 'green' }],
+                set: (f, v) => { if ((v === 'paid') !== isPaid(f))
+                    togglePaid(f.id);
+                else if (v === 'open' && late(f)) {
+                    f.due = t0;
+                    save();
+                    render();
+                } } },
+            { k: 'kind', l: 'Tipo', w: '120px', kind: 'status', get: f => f.kind === 'out' ? 'out' : 'in',
+                opts: [{ id: 'in', name: 'Receita', color: 'green' }, { id: 'out', name: 'Despesa', color: 'red' }], set: (f, v) => { f.kind = v; save(); render(); } },
+            { k: 'value', l: 'Valor', w: '130px', kind: 'money', get: f => (f.kind === 'out' ? -1 : 1) * (Number(f.value) || 0), sum: true, edit: 'money', setv: (f, v) => { f.value = Math.abs(Number(v) || 0); } },
+            { k: 'due', l: 'Vencimento', w: '120px', kind: 'date', edit: 'date', late: f => late(f) },
+            { k: 'clientId', l: 'Cliente', w: 'minmax(140px, 1.2fr)', kind: 'client', edit: 'client' },
+            { k: 'category', l: 'Categoria', w: '130px', kind: 'tag' },
+            { k: 'pix', l: '', w: '56px', kind: 'html', get: f => typeof pixable === 'function' && pixable(f.id) ? pixBtn(f.id) : '' },
+        ],
+        groupBy: 'custom', custom: { l: 'Situação do mês', groups }, closedDefault: ['done'],
+        add: (title, g) => { db.finance.push({ id: uid(), desc: title, kind: g.add?.kind || 'in', value: 0, due: (t0.startsWith(mk) ? t0 : mk + '-10'), paid: g.add?.paid || '0', paidAt: g.add?.paid === '1' ? t0 : '', category: g.add?.kind === 'out' ? 'Outros' : 'Projeto', recurring: '0', clientId: '', createdAt: t0 }); log('dollar', 'Novo lançamento: ' + title); },
+        newBtn: qNew('Nova receita', 'data-act="new" data-type="finance" data-k="kind" data-v="in"') + `<button class="btn qnew" data-act="new" data-type="finance" data-k="kind" data-v="out">${ic('minus', 15)}<span>Despesa</span></button>`,
+        qKey: 'fin', qPh: 'Buscar lançamento',
+        top: `<div class="qmonth"><button class="icon-btn" data-act="fin-move" data-v="-1" aria-label="Mês anterior">${ic('chevL', 18)}</button><h3>${monthName}</h3>
+        <button class="icon-btn" data-act="fin-move" data-v="1" aria-label="Próximo mês">${ic('chevR', 18)}</button><button class="btn sm" data-act="fin-today">Mês atual</button></div>
+      <div class="qsumm qkpis">
+        <div class="qsumm-card qk c-blue"><small>Receita prevista</small><b>${brl(recPrev)}</b><span>${brl(recPrev - recOk)} a receber</span></div>
+        <div class="qsumm-card qk c-green"><small>Recebido</small><b>${brl(recOk)}</b><span>${recPrev ? Math.round(recOk / recPrev * 100) + '% do previsto' : 'nada previsto'}</span></div>
+        <div class="qsumm-card qk c-red"><small>Despesas</small><b>${brl(desp)}</b><span>${brl(desp - despOk)} a pagar</span></div>
+        <div class="qsumm-card qk c-${saldo >= 0 ? 'purple' : 'orange'}"><small>Caixa do mês</small><b>${brl(saldo)}</b><span>recebido − pago</span></div>
+      </div>`,
+    };
+};
+QCFG.services = () => {
+    const stats = typeof svcStats === 'function' ? svcStats() : {};
+    const all = db.services.filter(s => matchQ('svc', s.name, s.desc, s.category));
+    return {
+        type: 'services', title: 'Serviços', sub: 'Seu catálogo — usado para montar propostas em segundos.', all, nameL: 'Serviço', nameKey: 'name',
+        name: s => s.name, nameSub: s => s.desc || '', open: s => `data-act="edit" data-type="services" data-id="${s.id}"`,
+        cols: [
+            { k: 'category', l: 'Categoria', w: '130px', kind: 'status', opts: Object.entries(CATEGORY).map(([k, c]) => ({ id: k, name: k, color: c })), set: (s, v) => { s.category = v; save(); render(); } },
+            { k: 'recurring', l: 'Cobrança', w: '150px', kind: 'status', get: s => isRec(s) ? '1' : '0', opts: [{ id: '0', name: 'Pagamento único', color: 'blue' }, { id: '1', name: 'Mensal', color: 'purple' }], set: (s, v) => { s.recurring = v; save(); render(); } },
+            { k: 'price', l: 'Preço base', w: '130px', kind: 'money', edit: 'money' },
+            { k: 'sold', l: 'Vendido', w: '100px', kind: 'html', get: s => { const st = stats[s.id] || {}; return st.sold ? `<b>${st.sold}x</b>` : '<span class="faint">—</span>'; } },
+            { k: 'rev', l: 'Faturado', w: '130px', kind: 'money', get: s => (stats[s.id] || {}).revenue || 0, sum: true },
+            { k: 'quoted', l: 'Em propostas', w: '120px', kind: 'html', get: s => { const q = (stats[s.id] || {}).quoted || 0; return q ? String(q) : '<span class="faint">—</span>'; } },
+        ],
+        groupBy: 'category',
+        add: (title, g) => { db.services.push({ id: uid(), name: title, category: g.id, price: 0, recurring: '0', desc: '' }); log('grid', 'Novo serviço: ' + title); },
+        newBtn: qNew('Novo serviço', 'data-act="new" data-type="services"'), qKey: 'svc', qPh: 'Buscar serviço',
+    };
+};
+VIEWS.finance = () => quadro(QCFG.finance());
+VIEWS.services = () => quadro(QCFG.services());
+Q_DRAWER.push('finance');
+/* ---------------- demais Ferramentas: cabeçalho com ícone, como os quadros ---------------- */
+const Q_TOOL_ICON = { agenda: 'calendar', mapa: 'map', relatorios: 'chart', docs: 'book', suporte: 'headset', settings: 'settings', profile: 'user' };
+Object.entries(Q_TOOL_ICON).forEach(([v, icon]) => {
+    const orig = VIEWS[v];
+    if (typeof orig !== 'function')
+        return;
+    VIEWS[v] = (...args) => {
+        const html = orig(...args);
+        if (v === 'docs' && state.arg)
+            return html; // editor de página: sem cabeçalho extra
+        const i = html.indexOf('<h1 class="page-title">');
+        if (i < 0)
+            return html;
+        return html.slice(0, i) + `<span class="qhead-ico qtool-ico">${ic(icon, 20)}</span>` + html.slice(i);
+    };
+});
