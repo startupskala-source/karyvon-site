@@ -307,7 +307,7 @@ let render = function render() {
     const overdue = db.tasks.filter(t => !t.done && t.due && t.due <= today()).length;
     const unseen = db.clients.filter(c => c.unseen).length;
     const badgeFor = id => id === 'tasks' && overdue ? `<span class="badge">${overdue}</span>` : id === 'clients' && unseen ? `<span class="badge blue">${unseen}</span>` : '';
-    $('#nav').innerHTML = `<div class="side-label side-label-row">Workspace<button class="tree-add show" data-act="tab-new" title="Nova aba" aria-label="Nova aba">${ic('plus', 14)}</button></div>` + NAV.map(([id, i, l]) => `<button class="side-item ${v === id ? 'active' : ''}" data-act="nav" data-view="${id}">${ic(i)}<span>${l}</span>${badgeFor(id)}</button>`).join('') + (typeof tabsNav === 'function' ? tabsNav(v) : '') + (typeof docsSidebar === 'function' ? docsSidebar() : '');
+    $('#nav').innerHTML = typeof qNav === 'function' ? qNav(v, badgeFor) : `<div class="side-label side-label-row">Workspace<button class="tree-add show" data-act="tab-new" title="Nova aba" aria-label="Nova aba">${ic('plus', 14)}</button></div>` + NAV.map(([id, i, l]) => `<button class="side-item ${v === id ? 'active' : ''}" data-act="nav" data-view="${id}">${ic(i)}<span>${l}</span>${badgeFor(id)}</button>`).join('') + (typeof tabsNav === 'function' ? tabsNav(v) : '') + (typeof docsSidebar === 'function' ? docsSidebar() : '');
     const dot = $('#menuDot');
     if (dot)
         dot.classList.toggle('on', !!(overdue || unseen));
