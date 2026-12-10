@@ -1,20 +1,25 @@
 'use strict';
 /* =========================================================
    Quadros no padrão Monday: tabela com grupos coloridos que
-   recolhem, status em pílula que muda na hora, linha de
-   "+ Adicionar item", rodapé com a barra de status e somas,
-   abas de visão (Tabela / Kanban) e barra de ferramentas
-   (Novo item, Buscar, Filtro, Ordenar, Agrupar).
+   recolhem, status em pílula que muda na hora, células que
+   se editam ali mesmo, seleção em massa com barra flutuante,
+   "+ Adicionar item", rodapé com barra de status e somas,
+   resumo no topo, visões Tabela / Kanban / Calendário /
+   Gráfico, e item aberto em painel lateral com Atualizações.
    Carregado por último: substitui Pipeline, Prosp.Ativa,
    Tarefas, Projetos e Propostas. Nada de animação contínua.
    ========================================================= */
 ICONS.board = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M9 9.5V20"/>';
 ICONS.chevD = '<path d="m6 9 6 6 6-6"/>';
 ICONS.chevR = '<path d="m9 6 6 6-6 6"/>';
+ICONS.chevL = '<path d="m15 6-6 6 6 6"/>';
 ICONS.funnel = '<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>';
 ICONS.sortI = '<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>';
 ICONS.groupI = '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>';
 ICONS.table = '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>';
+ICONS.pie = '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>';
+ICONS.bubble = '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>';
+ICONS.pencil = '<path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L8 18l-4 1 1-4z"/>';
 const QCFG = {};
 const QSTATE = (() => { try {
     return JSON.parse(localStorage.getItem('crm-qb') || '{}');
@@ -27,8 +32,12 @@ const qsSave = () => { try {
     localStorage.setItem('crm-qb', JSON.stringify(QSTATE));
 }
 catch (e) { /* cheio */ } };
+const QSEL = {};
+const qSel = (type) => type === 'clients' ? state.sel : (QSEL[type] = QSEL[type] || new Set());
+const qVal = (c, it) => c.get ? c.get(it) : it[c.k];
+let QCUR = '';
 const qCell = (c, it) => {
-    const v = c.get ? c.get(it) : it[c.k];
+    const v = qVal(c, it);
     switch (c.kind) {
         case 'status': {
             const o = c.opts.find(x => x.id === v) || { id: '', name: '', color: 'gray' };
@@ -36,27 +45,27 @@ const qCell = (c, it) => {
         }
         case 'client': {
             const n = cname(v);
-            return n ? `<span class="qcli">${avatar(n)}<span>${esc(n)}</span></span>` : '<span class="qnone"></span>';
+            return n ? `<span class="qcli">${avatar(n)}<span>${esc(n)}</span></span>` : `<span class="qnone">${c.edit ? '<i class="qadd-ico">+</i>' : ''}</span>`;
         }
         case 'money': return Number(v) ? brl(v) : '<span class="qnone"></span>';
-        case 'date': return v ? `<span class="qdate ${c.late && c.late(it) ? 'late' : ''}">${fmtDate(v)}</span>` : '<span class="qnone"></span>';
+        case 'date': return v ? `<span class="qdate ${c.late && c.late(it) ? 'late' : ''}">${ic('calendar', 12)}${v === today() ? 'Hoje' : fmtDate(v)}</span>` : '<span class="qnone"></span>';
         case 'pct': return `${Number(v) || 0}%`;
         case 'progress': {
             const n = Math.max(0, Math.min(100, Number(v) || 0));
-            return `<span class="qprog"><i style="width:${n}%"></i></span><b class="qprog-n">${n}%</b>`;
+            return `<span class="qprog ${n >= 100 ? 'full' : ''}"><i style="width:${n}%"></i></span><b class="qprog-n">${n}%</b>`;
         }
         case 'tag': return v ? tag(v, c.color ? c.color(it) : hashColor(v)) : '<span class="qnone"></span>';
         case 'html': return v ?? '';
         default: return v ? esc(v) : '<span class="qnone"></span>';
     }
 };
-let QCUR = '';
+const qCount = (items, c, id) => items.filter(it => qVal(c, it) === id).length;
 const qBattery = (items, c) => {
     if (!items.length)
         return '';
     const n = items.length;
-    return `<span class="qbat" title="${c.opts.map(o => { const k = items.filter(it => (c.get ? c.get(it) : it[c.k]) === o.id).length; return k ? `${o.name}: ${k}` : ''; }).filter(Boolean).join(' · ')}">${c.opts.map(o => {
-        const k = items.filter(it => (c.get ? c.get(it) : it[c.k]) === o.id).length;
+    return `<span class="qbat" title="${c.opts.map(o => { const k = qCount(items, c, o.id); return k ? `${o.name}: ${k}` : ''; }).filter(Boolean).join(' · ')}">${c.opts.map(o => {
+        const k = qCount(items, c, o.id);
         return k ? `<i class="c-${o.color}" style="flex:${k / n}"></i>` : '';
     }).join('')}</span>`;
 };
@@ -65,7 +74,7 @@ function qGroups(cfg, items) {
     if (by === 'custom' && cfg.custom)
         return cfg.custom.groups(items);
     const col = cfg.cols.find(c => c.k === by && c.kind === 'status') || cfg.cols.find(c => c.kind === 'status');
-    return col.opts.map(o => ({ id: o.id, name: o.name, color: o.color, items: items.filter(it => (col.get ? col.get(it) : it[col.k]) === o.id), add: { [col.k]: o.id } }));
+    return col.opts.map(o => ({ id: o.id, name: o.name, color: o.color, items: items.filter(it => qVal(col, it) === o.id), add: { [col.k]: o.id } }));
 }
 function qSorted(cfg, items) {
     const S = qs(cfg.type);
@@ -73,64 +82,148 @@ function qSorted(cfg, items) {
         return items;
     const [k, dir] = S.sort.split(':'), m = dir === 'desc' ? -1 : 1;
     const col = cfg.cols.find(c => c.k === k);
-    const val = it => k === '_name' ? cfg.name(it).toLowerCase() : col ? (col.get ? col.get(it) : it[col.k]) : '';
+    const val = it => k === '_name' ? cfg.name(it).toLowerCase() : col ? qVal(col, it) : '';
     return [...items].sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'number' || typeof y === 'number' ? (Number(x) || 0) - (Number(y) || 0) : String(x || '').localeCompare(String(y || ''))) * m; });
+}
+/* itens visíveis (busca + filtro) */
+function qItems(cfg) {
+    const S = qs(cfg.type), by = S.group || cfg.groupBy;
+    const gcol = cfg.cols.find(c => c.k === by && c.kind === 'status');
+    let items = cfg.all;
+    if (S.only && S.only.length && gcol)
+        items = items.filter(it => S.only.includes(qVal(gcol, it)));
+    return { items, gcol, nFilt: S.only && S.only.length && gcol ? S.only.length : 0 };
+}
+/* ---------- resumo no topo ---------- */
+function qSummary(cfg, items) {
+    const sc = cfg.cols.find(c => c.kind === 'status'), S = qs(cfg.type);
+    const sums = cfg.cols.filter(c => c.sum);
+    return `<div class="qsumm">
+    <div class="qsumm-card"><small>Itens</small><b>${items.length}</b></div>
+    ${sums.map(c => `<div class="qsumm-card"><small>${c.l}</small><b>${brl(sum(items, it => qVal(c, it)))}</b></div>`).join('')}
+    ${sc ? `<div class="qsumm-card qsumm-wide"><small>${sc.l}</small>${items.length ? qBattery(items, sc) : '<span class="qbat empty"></span>'}
+      <div class="qsumm-leg">${sc.opts.map(o => { const k = qCount(items, sc, o.id); return k ? `<button class="qleg ${S.only.includes(o.id) ? 'on' : ''}" data-act="q-only" data-type="${cfg.type}" data-v="${esc(o.id)}" data-quiet="1"><i class="dot c-${o.color}"></i>${esc(o.name)} <b>${k}</b></button>` : ''; }).join('')}</div></div>` : ''}
+  </div>`;
+}
+/* ---------- visão Calendário ---------- */
+function qCalendar(cfg, items) {
+    const S = qs(cfg.type), ym = S.month || today().slice(0, 7);
+    const [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+    const lead = (first.getDay() + 6) % 7, sc = cfg.cols.find(c => c.kind === 'status'), t0 = today();
+    const byDay = {};
+    items.forEach(it => { const d = it[cfg.dateKey]; if (d && d.startsWith(ym))
+        (byDay[d] = byDay[d] || []).push(it); });
+    const cells = [];
+    for (let i = 0; i < lead; i++)
+        cells.push('<div class="qcal-c out"></div>');
+    for (let d = 1; d <= days; d++) {
+        const iso = `${ym}-${String(d).padStart(2, '0')}`, list = byDay[iso] || [];
+        const wk = new Date(y, m - 1, d).getDay();
+        cells.push(`<div class="qcal-c ${iso === t0 ? 'today' : ''} ${wk === 0 || wk === 6 ? 'we' : ''}"><span class="qcal-n">${d}</span>
+      ${list.slice(0, 4).map(it => { const o = sc ? sc.opts.find(x => x.id === qVal(sc, it)) : null; return `<button class="qcal-it c-${o ? o.color : 'gray'}" ${cfg.open(it)} title="${esc(cfg.name(it))}">${esc(cfg.name(it))}</button>`; }).join('')}
+      ${list.length > 4 ? `<span class="qcal-more">+${list.length - 4}</span>` : ''}</div>`);
+    }
+    while (cells.length % 7)
+        cells.push('<div class="qcal-c out"></div>');
+    const title = first.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    const noDate = items.filter(it => !it[cfg.dateKey]).length;
+    return `<div class="qcal">
+    <div class="qcal-bar"><h3>${title[0].toUpperCase() + title.slice(1)}</h3>
+      <button class="icon-btn" data-act="q-month" data-type="${cfg.type}" data-d="-1" aria-label="Mês anterior">${ic('chevL', 18)}</button>
+      <button class="btn sm" data-act="q-month" data-type="${cfg.type}" data-d="0">Hoje</button>
+      <button class="icon-btn" data-act="q-month" data-type="${cfg.type}" data-d="1" aria-label="Próximo mês">${ic('chevR', 18)}</button>
+      ${noDate ? `<span class="faint qcal-nd">${noDate} sem data</span>` : ''}</div>
+    <div class="qcal-g">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(d => `<div class="qcal-h">${d}</div>`).join('')}${cells.join('')}</div></div>`;
+}
+/* ---------- visão Gráfico ---------- */
+function qChart(cfg, items) {
+    const S = qs(cfg.type), by = S.group || cfg.groupBy;
+    const sc = cfg.cols.find(c => c.k === by && c.kind === 'status') || cfg.cols.find(c => c.kind === 'status');
+    const n = items.length || 1, money = cfg.cols.find(c => c.sum);
+    let acc = 0;
+    const segs = sc.opts.map(o => { const k = qCount(items, sc, o.id), a0 = acc; acc += k / n * 360; return k ? `var(--q-${o.color}) ${a0}deg ${acc}deg` : ''; }).filter(Boolean);
+    const rows = sc.opts.map(o => ({ o, k: qCount(items, sc, o.id), v: money ? sum(items.filter(it => qVal(sc, it) === o.id), it => qVal(money, it)) : 0 }));
+    const maxK = Math.max(1, ...rows.map(r => r.k)), maxV = Math.max(1, ...rows.map(r => r.v));
+    return `<div class="qchart">
+    <section class="qch-card"><h3>${sc.l}: distribuição</h3>
+      <div class="qdonut-w"><div class="qdonut" style="background:${items.length ? `conic-gradient(${segs.join(',')})` : 'var(--bg-hover)'}"><div><b>${items.length}</b><small>itens</small></div></div>
+      <div class="qdonut-leg">${rows.map(r => `<div><i class="dot c-${r.o.color}"></i><span>${esc(r.o.name)}</span><b>${r.k}</b><small>${items.length ? Math.round(r.k / items.length * 100) : 0}%</small></div>`).join('')}</div></div></section>
+    <section class="qch-card"><h3>${money ? `${money.l} por ${sc.l.toLowerCase()}` : `Itens por ${sc.l.toLowerCase()}`}</h3>
+      <div class="qbars">${rows.map(r => `<div class="qbar-r"><span class="qbar-l">${esc(r.o.name)}</span><span class="qbar-t"><i class="c-${r.o.color}" style="width:${Math.max(r.k ? 3 : 0, (money ? r.v / maxV : r.k / maxK) * 100)}%"></i></span><b>${money ? brl(r.v) : r.k}</b></div>`).join('')}</div></section>
+  </div>`;
 }
 function quadro(cfg) {
     QCUR = cfg.type;
     const S = qs(cfg.type);
     if (!S.closed)
         S.closed = Object.fromEntries((cfg.closedDefault || []).map(id => [id, true]));
-    const view = cfg.kanban && S.view === 'kanban' ? 'kanban' : 'table';
-    const by = S.group || cfg.groupBy;
-    let items = cfg.all;
-    const gcol = cfg.cols.find(c => c.k === by && c.kind === 'status');
-    if (S.only && S.only.length && gcol)
-        items = items.filter(it => S.only.includes(gcol.get ? gcol.get(it) : it[gcol.k]));
-    const nFilt = S.only && S.only.length && gcol ? S.only.length : 0;
-    const tpl = `${cfg.select ? '40px ' : ''}minmax(220px, 2.4fr) ${cfg.cols.map(c => c.w).join(' ')}`;
-    const qmin = (cfg.select ? 40 : 0) + 220 + cfg.cols.reduce((a, c) => a + (Number((c.w.match(/(\d+)px/) || [])[1]) || 100), 0);
-    const head = `<div class="qrow qth">${cfg.select ? '<div class="qc qc-sel"></div>' : ''}<div class="qc qc-name">${cfg.nameL || 'Item'}</div>${cfg.cols.map(c => `<div class="qc qc-${c.kind}">${c.l}</div>`).join('')}</div>`;
-    const row = it => `<div class="qrow ${cfg.rowCls ? cfg.rowCls(it) : ''} ${cfg.select && state.sel.has(it.id) ? 'sel' : ''}">
-    ${cfg.select ? `<div class="qc qc-sel"><button class="check ${state.sel.has(it.id) ? 'on' : ''}" data-act="lead-sel" data-id="${it.id}" aria-label="Selecionar"></button></div>` : ''}
-    <div class="qc qc-name" ${cfg.open(it)}><span class="qname">${esc(cfg.name(it))}</span>${cfg.nameSub && cfg.nameSub(it) ? `<span class="qname-sub">${esc(cfg.nameSub(it))}</span>` : ''}<span class="qopen">${ic('arrowRight', 13)}</span></div>
-    ${cfg.cols.map(c => `<div class="qc qc-${c.kind}" data-l="${esc(c.l)}">${qCell(c, it)}</div>`).join('')}</div>`;
+    const views0 = ['table', ...(cfg.kanban ? ['kanban'] : []), ...(cfg.dateKey ? ['calendar'] : []), 'chart'];
+    const view = views0.includes(S.view) ? S.view : 'table';
+    const { items, gcol, nFilt } = qItems(cfg);
+    const sel = qSel(cfg.type);
+    [...sel].forEach(id => { if (!(db[cfg.type] || []).some(x => x.id === id))
+        sel.delete(id); });
+    const tpl = `40px minmax(210px, 2.4fr) ${cfg.cols.map(c => c.w).join(' ')}`;
+    const qmin = 40 + 210 + cfg.cols.reduce((a, c) => a + (Number((c.w.match(/(\d+)px/) || [])[1]) || 100), 0);
+    const head = (g, list) => {
+        const on = list.length && list.every(it => sel.has(it.id)), some = list.some(it => sel.has(it.id));
+        return `<div class="qrow qth"><div class="qc qc-sel"><button class="check ${on ? 'on' : some ? 'some' : ''}" data-act="q-selg" data-type="${cfg.type}" data-g="${esc(g.id)}" aria-label="Selecionar o grupo"></button></div><div class="qc qc-name">${cfg.nameL || 'Item'}</div>${cfg.cols.map(c => `<div class="qc qc-${c.kind}">${c.l}</div>`).join('')}</div>`;
+    };
+    const row = it => {
+        const on = sel.has(it.id), nu = cfg.updates ? (it.updates || []).length : 0;
+        return `<div class="qrow ${cfg.rowCls ? cfg.rowCls(it) : ''} ${on ? 'sel' : ''}">
+    <div class="qc qc-sel"><button class="check ${on ? 'on' : ''}" data-act="q-sel" data-type="${cfg.type}" data-id="${it.id}" aria-label="Selecionar"></button></div>
+    <div class="qc qc-name" ${cfg.open(it)}><span class="qname">${esc(cfg.name(it))}</span>${cfg.nameSub && cfg.nameSub(it) ? `<span class="qname-sub">${esc(cfg.nameSub(it))}</span>` : ''}
+      <span class="qnm-act">${cfg.nameKey ? `<button class="qnm-b" data-act="q-rename" data-type="${cfg.type}" data-id="${it.id}" title="Renomear" aria-label="Renomear">${ic('pencil', 13)}</button>` : ''}
+      ${cfg.updates ? `<span class="qupd-b ${nu ? 'has' : ''}" title="Atualizações">${ic('bubble', 15)}${nu ? `<b>${nu}</b>` : ''}</span>` : `<span class="qopen">${ic('arrowRight', 13)}</span>`}</span></div>
+    ${cfg.cols.map(c => `<div class="qc qc-${c.kind} ${c.edit ? 'qc-ed' : ''}" data-l="${esc(c.l)}" ${c.edit ? `data-act="q-edit" data-type="${cfg.type}" data-id="${it.id}" data-k="${c.k}"` : ''}>${qCell(c, it)}</div>`).join('')}</div>`;
+    };
     let body;
     if (view === 'kanban')
         body = cfg.kanban(items);
+    else if (view === 'calendar')
+        body = qCalendar(cfg, items);
+    else if (view === 'chart')
+        body = qChart(cfg, items);
     else {
         let shown = 0;
         const lim = cfg.limit || 1e9;
         const groups = qGroups(cfg, items);
+        const statusCol = cfg.cols.find(c => c.kind === 'status');
         body = groups.map(g => {
             const closed = !!S.closed[g.id];
             const list = qSorted(cfg, g.items);
             const vis = list.slice(0, Math.max(0, lim - shown));
             shown += vis.length;
-            const statusCol = cfg.cols.find(c => c.kind === 'status');
-            const foot = `<div class="qrow qfoot">${cfg.select ? '<div class="qc"></div>' : ''}<div class="qc qc-name"></div>${cfg.cols.map(c => `<div class="qc qc-${c.kind}">${c.kind === 'status' && c === statusCol ? qBattery(list, c) : c.sum ? `<span class="qsum">${brl(sum(list, it => c.get ? c.get(it) : it[c.k]))}<small>soma</small></span>` : ''}</div>`).join('')}</div>`;
+            const foot = `<div class="qrow qfoot"><div class="qc"></div><div class="qc qc-name"></div>${cfg.cols.map(c => `<div class="qc qc-${c.kind}">${c.kind === 'status' && c === statusCol ? qBattery(list, c) : c.sum ? `<span class="qsum">${brl(sum(list, it => qVal(c, it)))}<small>soma</small></span>` : ''}</div>`).join('')}</div>`;
             return `<section class="qgrp c-${g.color} ${closed ? 'closed' : ''}">
         <div class="qgrp-h"><button class="qgrp-tog" data-act="q-grp" data-type="${cfg.type}" data-g="${esc(g.id)}" aria-label="${closed ? 'Abrir' : 'Recolher'} grupo">${ic(closed ? 'chevR' : 'chevD', 18)}</button>
           <span class="qgrp-name" data-act="q-grp" data-type="${cfg.type}" data-g="${esc(g.id)}">${esc(g.name)}</span><span class="qgrp-n">${list.length} ${list.length === 1 ? 'item' : 'itens'}</span>
-          ${closed && statusCol ? qBattery(list, statusCol) : ''}</div>
-        ${closed ? '' : `<div class="qscroll"><div class="qtbl" style="--qcols:${tpl};--qmin:${qmin}px">${head}${vis.map(row).join('')}
+          ${closed ? `${statusCol ? qBattery(list, statusCol) : ''}${cfg.cols.filter(c => c.sum).slice(0, 1).map(c => `<span class="qgrp-sum">${brl(sum(list, it => qVal(c, it)))}</span>`).join('')}` : ''}</div>
+        ${closed ? '' : `<div class="qscroll"><div class="qtbl" style="--qcols:${tpl};--qmin:${qmin}px">${head(g, list)}${vis.map(row).join('')}
           ${list.length > vis.length ? `<div class="qrow qmore"><button class="link" data-act="more">Carregar mais (${list.length - vis.length})</button></div>` : ''}
-          ${cfg.add && g.add !== null ? `<form class="qrow qadd" data-form="qadd" data-type="${cfg.type}" data-g="${esc(g.id)}">${cfg.select ? '<div class="qc"></div>' : ''}<div class="qc qc-name"><input name="t" placeholder="+ Adicionar item" autocomplete="off" aria-label="Adicionar item em ${esc(g.name)}"></div></form>` : ''}
+          ${cfg.add && g.add !== null ? `<form class="qrow qadd" data-form="qadd" data-type="${cfg.type}" data-g="${esc(g.id)}"><div class="qc"></div><div class="qc qc-name"><input name="t" placeholder="+ Adicionar item" autocomplete="off" aria-label="Adicionar item em ${esc(g.name)}"></div></form>` : ''}
           ${foot}</div></div>`}
       </section>`;
         }).join('') || empty('inbox', 'Nada por aqui ainda.');
     }
     const statusCols = cfg.cols.filter(c => c.kind === 'status');
-    const views = `<div class="qviews"><button class="qview ${view === 'table' ? 'on' : ''}" data-act="q-view" data-type="${cfg.type}" data-v="table">${ic('table', 15)}Tabela principal</button>${cfg.kanban ? `<button class="qview ${view === 'kanban' ? 'on' : ''}" data-act="q-view" data-type="${cfg.type}" data-v="kanban">${ic('columns', 15)}Kanban</button>` : ''}</div>`;
+    const vb = (v, i, l) => `<button class="qview ${view === v ? 'on' : ''}" data-act="q-view" data-type="${cfg.type}" data-v="${v}">${ic(i, 15)}${l}</button>`;
+    const views = `<div class="qviews">${vb('table', 'table', 'Tabela principal')}${cfg.kanban ? vb('kanban', 'columns', 'Kanban') : ''}${cfg.dateKey ? vb('calendar', 'calendar', 'Calendário') : ''}${vb('chart', 'pie', 'Gráfico')}</div>`;
     const tools = `<div class="qtools">${cfg.newBtn}${searchBox(cfg.qKey, cfg.qPh)}
     ${gcol ? `<button class="qtool ${nFilt ? 'on' : ''}" data-act="q-filter" data-type="${cfg.type}">${ic('funnel', 15)}Filtro${nFilt ? ` <b>${nFilt}</b>` : ''}</button>` : ''}
     ${view === 'table' ? `<button class="qtool ${S.sort ? 'on' : ''}" data-act="q-sort" data-type="${cfg.type}">${ic('sortI', 15)}Ordenar</button>` : ''}
     ${view === 'table' && (statusCols.length > 1 || cfg.custom) ? `<button class="qtool" data-act="q-group" data-type="${cfg.type}">${ic('groupI', 15)}Agrupar</button>` : ''}
     ${cfg.tools || ''}</div>`;
+    const nSel = cfg.type === 'clients' ? 0 : sel.size, pc = cfg.cols.find(c => c.kind === 'status');
+    const bulk = nSel ? `<div class="qbulk" role="toolbar"><span class="qbulk-n">${nSel}</span><span class="qbulk-l">${nSel === 1 ? 'item selecionado' : 'itens selecionados'}</span>
+    ${pc ? `<button class="qbulk-b" data-act="q-bulk-st" data-type="${cfg.type}">${ic('status', 17)}<span>${pc.l}</span></button>` : ''}
+    <button class="qbulk-b" data-act="q-bulk-del" data-type="${cfg.type}">${ic('trash', 17)}<span>Excluir</span></button>
+    <button class="qbulk-x" data-act="q-bulk-clear" data-type="${cfg.type}" aria-label="Limpar seleção">${ic('x', 18)}</button></div>` : '';
     return `<div class="page qpage">
-    <div class="qhead"><div><h1 class="page-title">${cfg.title}</h1>${cfg.sub ? `<p class="page-sub">${cfg.sub}</p>` : ''}</div><div class="qhead-r">${cfg.extraHead || ''}</div></div>
-    ${views}${cfg.top || ''}${tools}
-    <div class="qbody ${view}">${body}</div></div>`;
+    <div class="qhead"><div class="qhead-l"><span class="qhead-ico">${ic('board', 20)}</span><div><h1 class="page-title">${cfg.title}</h1>${cfg.sub ? `<p class="page-sub">${cfg.sub}</p>` : ''}</div></div><div class="qhead-r">${cfg.extraHead || ''}</div></div>
+    ${views}${cfg.top || ''}${tools}${view === 'table' || view === 'kanban' ? qSummary(cfg, items) : ''}
+    <div class="qbody ${view}">${body}</div>${bulk}</div>`;
 }
 /* ---------------- menus (pílula, filtro, ordenar, agrupar) ---------------- */
 const qPopClose = () => document.getElementById('qpop')?.remove();
@@ -181,7 +274,7 @@ Object.assign(ACTIONS, {
         S.only = !v ? [] : S.only.includes(v) ? S.only.filter(x => x !== v) : [...S.only, v];
         qsSave();
         render();
-        if (v) {
+        if (v && !a.dataset.quiet) {
             const b = document.querySelector(`[data-act="q-filter"][data-type="${a.dataset.type}"]`);
             if (b)
                 ACTIONS['q-filter'](b);
@@ -222,13 +315,13 @@ QCFG.deals = () => {
     const open = db.deals.filter(d => !['ganho', 'perdido'].includes(d.stage));
     return {
         type: 'deals', title: 'Pipeline', sub: `${open.length} negócios abertos · ${brl(sum(open, 'value'))} em jogo`, all: deals, nameL: 'Negócio',
-        name: d => d.title || 'Sem título', open: d => `data-act="edit" data-type="deals" data-id="${d.id}"`,
+        name: d => d.title || 'Sem título', nameKey: 'title', updates: true, dateKey: 'close', open: d => `data-act="edit" data-type="deals" data-id="${d.id}"`,
         cols: [
             { k: 'stage', l: 'Etapa', w: '150px', kind: 'status', opts: qStageOpts, set: (d, v) => { setDealStage(d, v); save(); render(); } },
-            { k: 'clientId', l: 'Cliente', w: 'minmax(150px, 1.2fr)', kind: 'client', get: d => d.clientId },
-            { k: 'value', l: 'Valor', w: '120px', kind: 'money', sum: true },
-            { k: 'prob', l: 'Prob.', w: '80px', kind: 'pct', get: d => Number(d.prob) || 0 },
-            { k: 'close', l: 'Previsão', w: '110px', kind: 'date', late: d => !['ganho', 'perdido'].includes(d.stage) && d.close && d.close < today() },
+            { k: 'clientId', l: 'Cliente', w: 'minmax(140px, 1.2fr)', kind: 'client', edit: 'client' },
+            { k: 'value', l: 'Valor', w: '120px', kind: 'money', sum: true, edit: 'money' },
+            { k: 'prob', l: 'Prob.', w: '80px', kind: 'pct', get: d => Number(d.prob) || 0, edit: 'num', setv: (d, v) => { d.prob = Math.max(0, Math.min(100, Number(v) || 0)); } },
+            { k: 'close', l: 'Previsão', w: '120px', kind: 'date', edit: 'date', late: d => !['ganho', 'perdido'].includes(d.stage) && d.close && d.close < today() },
             { k: 'cat', l: 'Categoria', w: '120px', kind: 'tag', get: d => service(d.serviceId)?.category || '', color: d => CATEGORY[service(d.serviceId)?.category] || 'gray' },
         ],
         groupBy: 'stage', closedDefault: ['perdido'],
@@ -266,7 +359,7 @@ QCFG.clients = () => {
             + (!['descartado', 'convertido'].includes(c.pstage) ? `<button class="icon-btn" data-act="pstage" data-id="${c.id}" data-v="descartado" title="Descartar" aria-label="Descartar">${ic('x', 14)}</button>` : '');
     };
     return {
-        type: 'clients', title: 'Prospecção', sub: 'Contatos chegando do seu scraper — aborde, qualifique e converta.', all: rows, nameL: 'Contato', select: true,
+        type: 'clients', title: 'Prospecção', sub: 'Contatos chegando do seu scraper — aborde, qualifique e converta.', all: rows, nameL: 'Contato', nameKey: 'company',
         name: c => c.company || c.name || 'Sem nome', nameSub: c => [c.company && c.name !== c.company ? c.name : '', c.city].filter(Boolean).join(' · '),
         open: c => `data-act="client" data-id="${c.id}"`, rowCls: c => c.unseen ? 'unseen' : '',
         cols: [
@@ -306,7 +399,7 @@ QCFG.tasks = () => {
     ];
     return {
         type: 'tasks', title: 'Meu trabalho', sub: `${pending} tarefa${pending !== 1 ? 's' : ''} pendente${pending !== 1 ? 's' : ''}`, all: ts, nameL: 'Tarefa',
-        name: t => t.title, open: t => `data-act="edit" data-type="tasks" data-id="${t.id}"`, rowCls: t => t.done ? 'done' : '',
+        name: t => t.title, nameKey: 'title', updates: true, dateKey: 'due', open: t => `data-act="edit" data-type="tasks" data-id="${t.id}"`, rowCls: t => t.done ? 'done' : '',
         cols: [
             { k: 'st', l: 'Status', w: '130px', kind: 'status', get: t => t.done ? 'done' : t.due && t.due < t0 ? 'late' : 'todo',
                 opts: [{ id: 'todo', name: 'A fazer', color: 'orange' }, { id: 'late', name: 'Atrasada', color: 'red' }, { id: 'done', name: 'Feito', color: 'green' }],
@@ -319,8 +412,8 @@ QCFG.tasks = () => {
                 } } },
             { k: 'priority', l: 'Prioridade', w: '120px', kind: 'status', get: t => t.priority || 'Média',
                 opts: Object.entries(PRIORITY).map(([k, c]) => ({ id: k, name: k, color: c === 'gray' ? 'blue' : c })), set: (t, v) => { t.priority = v; save(); render(); } },
-            { k: 'clientId', l: 'Cliente', w: 'minmax(150px, 1.2fr)', kind: 'client' },
-            { k: 'due', l: 'Prazo', w: '110px', kind: 'date', late: t => !t.done && t.due && t.due < t0 },
+            { k: 'clientId', l: 'Cliente', w: 'minmax(140px, 1.2fr)', kind: 'client', edit: 'client' },
+            { k: 'due', l: 'Prazo', w: '120px', kind: 'date', edit: 'date', late: t => !t.done && t.due && t.due < t0 },
         ],
         groupBy: 'custom', custom: { l: 'Prazo', groups: byDate }, closedDefault: ['done'],
         add: (title, g) => { db.tasks.push({ id: uid(), title, due: g.add?.due ?? t0, priority: g.add?.priority || 'Média', clientId: '', done: !!g.add?.done || g.add?.st === 'done', createdAt: today() }); log('tasks', 'Nova tarefa: ' + title); },
@@ -336,17 +429,17 @@ QCFG.projects = () => {
         toast('Projeto entregue');
     } log('layers', `${p.name} → ${v}`); save(); render(); };
     const cols = [
-        { k: 'status', l: 'Status', w: '150px', kind: 'status', opts: PROJECT_STATUS.map(s => ({ id: s.id, name: s.name, color: s.color })), set: setStatus },
-        { k: 'clientId', l: 'Cliente', w: 'minmax(150px, 1.2fr)', kind: 'client' },
-        { k: 'progress', l: 'Progresso', w: '130px', kind: 'progress' },
-        { k: 'deadline', l: 'Prazo', w: '110px', kind: 'date', late: p => p.status !== 'Entregue' && p.deadline && p.deadline < today() },
-        { k: 'value', l: 'Valor', w: '120px', kind: 'money', sum: true },
+        { k: 'status', l: 'Status', w: '140px', kind: 'status', opts: PROJECT_STATUS.map(s => ({ id: s.id, name: s.name, color: s.color })), set: setStatus },
+        { k: 'clientId', l: 'Cliente', w: 'minmax(140px, 1.2fr)', kind: 'client', edit: 'client' },
+        { k: 'progress', l: 'Progresso', w: '120px', kind: 'progress', edit: 'num', setv: (p, v) => { p.progress = Math.max(0, Math.min(100, Number(v) || 0)); } },
+        { k: 'deadline', l: 'Prazo', w: '110px', kind: 'date', edit: 'date', late: p => p.status !== 'Entregue' && p.deadline && p.deadline < today() },
+        { k: 'value', l: 'Valor', w: '110px', kind: 'money', sum: true, edit: 'money' },
     ];
     if (hasStages)
-        cols.splice(2, 0, { k: 'etapa', l: 'Etapa atual', w: '130px', kind: 'html', get: p => p.stages ? `<span class="qtxt">${esc(projectStage(p))}</span>` : '' }, { k: 'horas', l: 'Horas', w: '80px', kind: 'html', get: p => { const m = p.stages ? projMinutes(p) : 0; return m ? `${fmtHM(m)}${p.timerStart ? ` <span class="pj-live">${ic('timer', 12)}</span>` : ''}` : ''; } });
+        cols.splice(2, 0, { k: 'etapa', l: 'Etapa atual', w: '120px', kind: 'html', get: p => p.stages ? `<span class="qtxt">${esc(projectStage(p))}</span>` : '' }, { k: 'horas', l: 'Horas', w: '80px', kind: 'html', get: p => { const m = p.stages ? projMinutes(p) : 0; return m ? `${fmtHM(m)}${p.timerStart ? ` <span class="pj-live">${ic('timer', 12)}</span>` : ''}` : ''; } });
     return {
         type: 'projects', title: 'Projetos', sub: `${active.length} em andamento · ${brl(sum(active, 'value'))} em produção`, all: items, nameL: 'Projeto',
-        name: p => p.name, nameSub: p => p.type || '', open: p => `data-act="edit" data-type="projects" data-id="${p.id}"`,
+        name: p => p.name, nameKey: 'name', dateKey: 'deadline', nameSub: p => p.type || '', open: p => `data-act="edit" data-type="projects" data-id="${p.id}"`,
         cols, groupBy: 'status', closedDefault: ['Entregue'],
         add: (title, g) => { db.projects.push({ id: uid(), name: title, status: g.id, progress: g.id === 'Entregue' ? 100 : 0, deadline: addDays(30), type: 'Site institucional', clientId: '', value: 0, createdAt: today() }); log('layers', 'Novo projeto: ' + title); },
         newBtn: qNew('Novo projeto', 'data-act="new" data-type="projects"'), qKey: 'proj', qPh: 'Buscar projeto',
@@ -365,11 +458,11 @@ QCFG.proposals = () => {
     const sent = db.proposals.filter(p => p.status === 'Enviada');
     return {
         type: 'proposals', title: 'Propostas', sub: `${sent.length} aguardando resposta · ${brl(sum(sent, tot))}`, all: rows, nameL: 'Proposta',
-        name: p => p.title || 'Sem título', nameSub: p => pnum(p), open: p => `data-act="proposal" data-id="${p.id}"`,
+        name: p => p.title || 'Sem título', nameKey: 'title', dateKey: 'validUntil', nameSub: p => pnum(p), open: p => `data-act="proposal" data-id="${p.id}"`,
         cols: [
             { k: 'status', l: 'Status', w: '130px', kind: 'status', opts: Object.entries(PROPOSAL_STATUS).map(([k, c]) => ({ id: k, name: k, color: c })),
                 set: (p, v) => { p.status = v; onProposalStatus(p); save(); render(); } },
-            { k: 'clientId', l: 'Cliente', w: 'minmax(150px, 1.2fr)', kind: 'client' },
+            { k: 'clientId', l: 'Cliente', w: 'minmax(140px, 1.2fr)', kind: 'client', edit: 'client' },
             { k: 'total', l: 'Total', w: '120px', kind: 'money', get: tot, sum: true },
             { k: 'mensal', l: 'Mensal', w: '110px', kind: 'money', get: p => proposalTotal(p).monthly, sum: true },
             { k: 'validUntil', l: 'Validade', w: '110px', kind: 'date', late: p => p.status === 'Enviada' && p.validUntil && p.validUntil < today() },
@@ -451,4 +544,203 @@ VIEWS.dashboard = () => {
     // depois do topo (saudação + meta): quadros e "Meu trabalho"; KPIs e gráficos continuam abaixo
     const i = html.indexOf('</section>');
     return i < 0 ? html : html.slice(0, i + 10) + extra + `<div class="qhome-h qhome-more"><h3>Números</h3></div>` + html.slice(i + 10);
+};
+/* ---------------- seleção, edição na célula, calendário, massa ---------------- */
+const qGroupIds = (type, gid) => { const cfg = QCFG[type](); const g = qGroups(cfg, qItems(cfg).items).find(x => x.id === gid); return g ? g.items.map(it => it.id) : []; };
+function qCommit(type, id, k, raw) {
+    const cfg = QCFG[type](), col = cfg.cols.find(c => c.k === k), it = qItem(type, id);
+    if (!col || !it)
+        return render();
+    let v = raw;
+    if (col.edit === 'money' || col.edit === 'num')
+        v = raw === '' ? 0 : Number(String(raw).replace(',', '.')) || 0;
+    if (col.setv)
+        col.setv(it, v);
+    else
+        it[col.k] = v;
+    if (type === 'projects' && k === 'progress' && it.progress >= 100 && it.status !== 'Entregue')
+        toast('Progresso em 100% — marque como Entregue pelo status');
+    save();
+    render();
+}
+Object.assign(ACTIONS, {
+    'q-sel': a => { const S = qSel(a.dataset.type), id = a.dataset.id; S.has(id) ? S.delete(id) : S.add(id); render(); },
+    'q-selg': a => { const S = qSel(a.dataset.type), ids = qGroupIds(a.dataset.type, a.dataset.g), all = ids.length && ids.every(i => S.has(i)); ids.forEach(i => all ? S.delete(i) : S.add(i)); render(); },
+    'q-bulk-clear': a => { qSel(a.dataset.type).clear(); render(); },
+    'q-bulk-del': a => {
+        const type = a.dataset.type, ids = new Set(qSel(type)), n = ids.size;
+        if (!n)
+            return;
+        const go2 = () => { db[type] = db[type].filter(x => !ids.has(x.id)); };
+        if (typeof undoable === 'function')
+            undoable(`${n} ${n === 1 ? 'item excluído' : 'itens excluídos'}`, go2);
+        else {
+            if (!confirm(`Excluir ${n} itens?`))
+                return;
+            go2();
+            save();
+        }
+        qSel(type).clear();
+        render();
+    },
+    'q-bulk-st': a => {
+        const cfg = QCFG[a.dataset.type](), col = cfg.cols.find(c => c.kind === 'status');
+        if (!col)
+            return;
+        const m = popover('qpop', `<div class="qpop-h">Mudar ${col.l.toLowerCase()} de ${qSel(cfg.type).size} itens</div><div class="qpop-st">${col.opts.map(o => `<button class="qpill c-${o.color}" data-act="q-bulk-set" data-type="${cfg.type}" data-v="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>`, a);
+        m.classList.add('qpop');
+        const r = a.getBoundingClientRect();
+        m.style.top = Math.max(8, r.top - m.offsetHeight - 8) + 'px';
+    },
+    'q-bulk-set': a => {
+        const type = a.dataset.type, cfg = QCFG[type](), col = cfg.cols.find(c => c.kind === 'status'), v = a.dataset.v;
+        qPopClose();
+        if (!col)
+            return;
+        const ids = [...qSel(type)], _r = render;
+        render = () => { }; // um único desenho no fim
+        try {
+            ids.forEach(id => { const it = qItem(type, id); if (it && qVal(col, it) !== v) {
+                if (col.set)
+                    col.set(it, v);
+                else
+                    it[col.k] = v;
+            } });
+        }
+        finally {
+            render = _r;
+        }
+        qSel(type).clear();
+        save();
+        render();
+        toast(`${ids.length} ${ids.length === 1 ? 'item atualizado' : 'itens atualizados'}`);
+    },
+    'q-month': a => { const S = qs(a.dataset.type), d = Number(a.dataset.d); if (!d)
+        S.month = today().slice(0, 7);
+    else {
+        const [y, m] = (S.month || today().slice(0, 7)).split('-').map(Number), x = new Date(y, m - 1 + d, 1);
+        S.month = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+    } qsSave(); render(); },
+    'q-edit': (a, e) => {
+        if (a.querySelector('input, select'))
+            return;
+        const type = a.dataset.type, id = a.dataset.id, k = a.dataset.k, cfg = QCFG[type](), col = cfg.cols.find(c => c.k === k), it = qItem(type, id);
+        if (!col || !it)
+            return;
+        const cur = col.get ? col.get(it) : it[k];
+        let done = false;
+        const fin = (v) => { if (done)
+            return; done = true; if (v === undefined)
+            render();
+        else
+            qCommit(type, id, k, v); };
+        if (col.edit === 'client') {
+            a.innerHTML = `<select class="qed-in">${optionList([['', '— Sem cliente —'], ...db.clients.filter(c => c.pstage === 'convertido' || ['Ativo', 'Recorrente'].includes(c.status) || c.id === cur).map(c => [c.id, c.company || c.name]), ...[['__all', 'Mostrar todos os contatos…']]], cur)}</select>`;
+            const s2 = a.querySelector('select');
+            s2.addEventListener('change', () => { if (s2.value === '__all') {
+                s2.innerHTML = optionList([['', '— Sem cliente —'], ...db.clients.map(c => [c.id, c.company || c.name])], cur);
+                return;
+            } fin(s2.value); });
+            s2.addEventListener('blur', () => setTimeout(() => fin(), 120));
+            s2.focus();
+            try {
+                s2.showPicker?.();
+            }
+            catch (x) { /* sem suporte */ }
+            return;
+        }
+        const tp = col.edit === 'date' ? 'date' : col.edit === 'text' ? 'text' : 'number';
+        a.innerHTML = `<input class="qed-in" type="${tp}" ${tp === 'number' ? 'step="any" inputmode="decimal"' : ''} value="${esc(cur ?? '')}">`;
+        const inp = a.querySelector('input');
+        inp.focus();
+        if (tp !== 'date')
+            inp.select();
+        inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') {
+            ev.preventDefault();
+            fin(inp.value);
+        } if (ev.key === 'Escape') {
+            ev.stopPropagation();
+            fin();
+        } });
+        inp.addEventListener('blur', () => fin(inp.value));
+        if (tp === 'date')
+            inp.addEventListener('change', () => { if (inp.value)
+                fin(inp.value); });
+    },
+    'q-rename': a => {
+        const type = a.dataset.type, id = a.dataset.id, cfg = QCFG[type](), it = qItem(type, id);
+        if (!it || !cfg.nameKey)
+            return;
+        const cell = a.closest('.qc-name'), nm = cell.querySelector('.qname');
+        nm.innerHTML = `<input class="qed-in qed-name" value="${esc(it[cfg.nameKey] || '')}">`;
+        const inp = nm.querySelector('input');
+        inp.focus();
+        inp.select();
+        ['click', 'mousedown'].forEach(evn => inp.addEventListener(evn, ev => ev.stopPropagation()));
+        let done = false;
+        const fin = (ok) => { if (done)
+            return; done = true; const v = inp.value.trim(); if (ok && v && v !== it[cfg.nameKey]) {
+            it[cfg.nameKey] = v;
+            save();
+        } render(); };
+        inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') {
+            ev.preventDefault();
+            fin(true);
+        } if (ev.key === 'Escape') {
+            ev.stopPropagation();
+            fin(false);
+        } });
+        inp.addEventListener('blur', () => fin(true));
+    },
+});
+// cliques dentro do campo de edição não reabrem nada
+document.addEventListener('click', e => { if (e.target.classList?.contains('qed-in'))
+    e.stopPropagation(); }, true);
+/* ---------------- item em painel lateral + Atualizações ---------------- */
+const Q_DRAWER = ['deals', 'tasks'];
+const qUpdatesHtml = (type, it) => {
+    const ups = it.updates || [], me = db.settings.userName || db.settings.company || 'Você';
+    return `<section class="qupd-sec"><div class="qupd-tabs"><span class="on">${ic('bubble', 15)}Atualizações${ups.length ? ` <b>${ups.length}</b>` : ''}</span></div>
+    <form class="qupd-form" data-form="qupd" data-type="${type}" data-id="${it.id}"><textarea name="t" rows="3" placeholder="Escreva uma atualização… (o que foi falado, próximo passo)"></textarea><div class="qupd-f"><span class="faint">Fica salva no histórico deste item</span><button class="btn primary sm">Atualizar</button></div></form>
+    ${ups.length ? ups.map(u => `<article class="qupd"><div class="qupd-h">${avatar(me)}<b>${esc(me)}</b><time>${ago(u.at)}</time><button class="icon-btn" data-act="q-upd-del" data-type="${type}" data-id="${it.id}" data-u="${u.id}" title="Apagar" aria-label="Apagar atualização">${ic('trash', 14)}</button></div><p>${esc(u.text).replace(/\n/g, '<br>')}</p></article>`).join('')
+        : `<div class="qupd-empty">${ic('bubble', 26)}<b>Nenhuma atualização ainda</b><span>Registre conversas, decisões e próximos passos — tudo fica aqui, em ordem.</span></div>`}
+  </section>`;
+};
+function qDrawer(type, id) {
+    const it = qItem(type, id), m = document.querySelector('#modalRoot .modal');
+    if (!it || !m)
+        return;
+    m.classList.add('peek', 'qdrawer');
+    m.parentElement.classList.add('ov-peek');
+    if (!m.querySelector('.qupd-sec'))
+        m.insertAdjacentHTML('beforeend', qUpdatesHtml(type, it));
+}
+const _qOpenForm = openForm;
+openForm = function (type, id, defaults) {
+    _qOpenForm(type, id, defaults);
+    if (id && Q_DRAWER.includes(type))
+        qDrawer(type, id);
+};
+FORMS.qupd = (f) => {
+    const type = f.dataset.type, id = f.dataset.id, it = qItem(type, id), t = f.elements.t.value.trim();
+    if (!it || !t)
+        return;
+    it.updates = [{ id: uid(), at: Date.now(), text: t }, ...(it.updates || [])];
+    log('chat', `Atualização em ${it.title || it.name}`);
+    save();
+    const sec = f.closest('.qupd-sec');
+    if (sec)
+        sec.outerHTML = qUpdatesHtml(type, it);
+    render();
+};
+ACTIONS['q-upd-del'] = a => {
+    const it = qItem(a.dataset.type, a.dataset.id);
+    if (!it)
+        return;
+    it.updates = (it.updates || []).filter(u => u.id !== a.dataset.u);
+    save();
+    const sec = a.closest('.qupd-sec');
+    if (sec)
+        sec.outerHTML = qUpdatesHtml(a.dataset.type, it);
+    render();
 };
