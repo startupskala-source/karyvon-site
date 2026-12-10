@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Karyvon: automação, sistemas e sites sob medida para transportadoras e negócios físicos.">
+<meta name="description" content="Karyvon: software sob medida para transportadoras e negócios físicos.">
 <meta property="og:title" content="Karyvon">
 <meta property="og:description" content="Automação que move o mundo real.">
 <meta name="theme-color" content="#1E2228">
@@ -491,6 +491,37 @@ footer .wrap{padding-block:40px;display:flex;justify-content:space-between;gap:1
   .pm-card .pres{margin-top:14px}
 }
 @media (prefers-reduced-motion: reduce){.pipe-svg .pl{display:none}}
+/* ===== PIPE_VIVO_V1: sequência animada (entra → digita → processa → sai), só transform/opacity ===== */
+.pipe-svg .tr{stroke-dasharray:2 5}
+.pipe-svg .tr.on{stroke-dasharray:none}
+.pipe-svg .pl.on{opacity:.3;transition:opacity .4s}
+.pipe[data-phase=in] .pl.on:not(.r),.pipe[data-phase=out] .pl.r.on{opacity:1}
+.pipe-svg .pl.br{opacity:.35;transition:opacity .4s}
+.pipe[data-phase=work] .pl.br,.pipe[data-phase=in] .pl.br,.pipe[data-phase=out] .pl.br{opacity:1}
+.pipe .node{animation:bob 6s ease-in-out infinite}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -4px}}
+.node::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #F5B700;opacity:0;pointer-events:none}
+.node.ping::after{animation:ping 1s cubic-bezier(.2,.7,.2,1) both}
+@keyframes ping{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+.stage{overflow:hidden;box-shadow:0 0 0 1px rgba(245,183,0,.3),0 10px 24px -10px rgba(30,34,40,.55)}
+.stage::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:translateX(-150%);animation:shine 4.2s ease-in-out infinite;pointer-events:none}
+#st-auto::after{animation-delay:2.1s}
+@keyframes shine{0%,55%{transform:translateX(-150%)}85%,100%{transform:translateX(330%)}}
+.stage span{transition:background .35s,color .35s}
+.stage .sti{width:11px;height:11px;fill:currentColor;stroke:none}
+.pipe[data-phase=in] #st-con span,.pipe[data-phase=out] #st-auto span{background:#F5B700;color:#1E2228}
+.hub::before,.hub::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid rgba(245,183,0,.6);opacity:0;animation:ring 3s cubic-bezier(.2,.6,.3,1) infinite;pointer-events:none}
+.hub::after{animation-delay:1.5s}
+@keyframes ring{0%{transform:scale(1);opacity:.75}100%{transform:scale(3.4);opacity:0}}
+.pipe[data-phase=work] .hub span{animation:hubpop .7s var(--ease)}
+@keyframes hubpop{0%,100%{transform:scale(1)}40%{transform:scale(1.14)}}
+#pq-t.typing{animation:type 1s steps(38,end) both}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.chipr .ok{flex:none;width:15px;height:15px;border-radius:50%;background:#F5B700;display:inline-grid;place-items:center;transform:scale(0);animation:okpop .4s var(--ease) both}
+.chipr .ok::after{content:"✓";font:700 9px/1 var(--sans);color:#1E2228}
+@keyframes okpop{from{transform:scale(0)}to{transform:scale(1)}}
+.pipe.paused .node,.pipe.paused .hub::before,.pipe.paused .hub::after,.pipe.paused .stage::after{animation-play-state:paused}
+@media (prefers-reduced-motion: reduce){.pipe .node,.hub::before,.hub::after,.stage::after,#pq-t.typing,.node.ping::after,.pipe[data-phase=work] .hub span{animation:none}.chipr .ok{animation:none;transform:none}}
 
 /* ===== site inteiro no padrão do topo: claro, linhas finas, cartões brancos, grafite e dourado ===== */
 body{background:#F2F3F5}
@@ -748,6 +779,78 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
 .port.dark .plink{color:#F5B700;border-bottom-color:rgba(245,183,0,.5)}
 .port.dark .pcase:hover .plink b{transform:translate(2px,-2px)}.port.dark .plink b{display:inline-block;transition:transform .2s ease}
 @media(prefers-reduced-motion:reduce){.port.dark .pframe img,.port.dark .plink b{transition:none}.port.dark .pcase:hover .pframe img{transform:none}}
+/* ===== PORT_VIDEO_V2: câmera passeando pela tela real do sistema (só transform/opacity) ===== */
+.pv{position:relative;width:100%;aspect-ratio:1400/584;overflow:hidden;background:#0F1216}
+.pv-on picture{display:none}
+.pv-cam{position:absolute;inset:0;transform-origin:0 0;transition:transform 1.5s cubic-bezier(.65,0,.35,1);will-change:transform}
+.port .pframe .pv-cam img{display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;transform:none!important;transition:none}
+.pv-cur{position:absolute;left:0;top:0;z-index:3;width:20px;height:20px;transition:transform 1.3s cubic-bezier(.45,0,.2,1);pointer-events:none}
+.pv-cur svg{width:20px;height:20px;fill:#1E2228;stroke:#FFFFFF;stroke-width:1.4}
+.pv-cur::after{content:"";position:absolute;left:-12px;top:-12px;width:26px;height:26px;border-radius:50%;background:#F5B700;opacity:0}
+.pv-cur.clk::after{animation:pvclk .55s ease-out}
+.pv-bar{display:flex;gap:8px;padding:9px 12px 10px;background:#151A20}
+.pv-seg{flex:1;min-width:0;font:500 10.5px var(--sans);color:#7D8796;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
+.pv-seg.on,.pv-seg.ok{color:#E8EBEF}
+.pv-seg i{display:block;height:3px;margin-top:5px;border-radius:3px;background:rgba(180,188,200,.18);overflow:hidden}
+.pv-seg i::after{content:"";display:block;height:100%;background:#F5B700;transform:scaleX(0);transform-origin:left}
+.pv-seg.ok i::after{transform:scaleX(1)}
+.pv-seg.on i::after{animation:pvfill var(--dur,4s) linear both}
+@keyframes pvclk{0%{opacity:.5;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes pvfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.pv.pz .pv-cur::after,.pv-bar.pz .pv-seg i::after{animation-play-state:paused}
+@media (prefers-reduced-motion: reduce){.pv-cam,.pv-cur{transition:none}.pv-cur{display:none}.pv-seg i::after{animation:none!important}}
+/* ===== KPROD_V1: sistema, implantação e planos (sem preços) ===== */
+.kprod{background:#F2F3F5;color:#1E2228}
+.kprod .wrap,.kplans .wrap{padding-block:clamp(56px,7vw,96px)}
+.kprod-sub{margin-top:16px;font-size:17px;line-height:1.55;color:#5A6472;max-width:40em}
+.kmods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:1100px){.kmods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:820px){.kmods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.kmods{grid-template-columns:1fr}}
+.kmod{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:18px;background:#FFFFFF;border:1px solid #E4E7EC;transition:transform .4s var(--ease),border-color .3s}
+.kmod:hover{transform:translateY(-3px);border-color:#F5B700}
+.kmi{flex:none;width:44px;height:44px}
+.kmod h3{font-size:16px;font-weight:600;letter-spacing:-.01em;color:#1E2228}
+.kmod p{margin-top:3px;font-size:13.5px;line-height:1.4;color:#6B7584}
+.korig{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(28px,4vw,56px);align-items:center;margin-top:clamp(40px,5vw,64px);padding:clamp(28px,4vw,48px);border-radius:24px;background:linear-gradient(135deg,#1E2228,#2A3A4F);color:#F2F3F5}
+@media (max-width:820px){.korig{grid-template-columns:1fr}}
+.keye{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#F5B700}
+.korig h3{margin-top:12px;font-size:clamp(26px,2.6vw,36px);font-weight:400;letter-spacing:-.03em;line-height:1.1}
+.korig p:not(.keye){margin-top:14px;font-size:16px;line-height:1.6;color:#B4BCC8;max-width:32em}
+.kstat{padding:26px 28px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(180,188,200,.22)}
+.kstat strong{display:block;font-size:clamp(40px,4.4vw,60px);font-weight:600;letter-spacing:-.04em;line-height:1;color:#F5B700}
+.kstat span{display:block;margin-top:12px;font-size:15px;line-height:1.55;color:#B4BCC8}
+.kimpl .sec-head h2{font-size:clamp(34px,4.4vw,64px)}
+.ktime{border:1px solid #E4E7EC;border-radius:22px;background:#FFFFFF;padding:8px clamp(16px,2.5vw,32px)}
+.kt-r{display:grid;grid-template-columns:120px minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;padding:18px 0;border-bottom:1px solid #EEF0F3}
+.kt-r:last-child{border-bottom:0}
+.kt-r b{font-weight:600;font-size:15px;color:#1E2228}
+.kt-r h3{font-size:16.5px;font-weight:500;color:#1E2228}
+.kt-r p{margin-top:3px;font-size:13.5px;color:#6B7584}
+.kt-tr{position:relative;display:block;height:10px;border-radius:10px;background:#EEF0F3;overflow:hidden}
+.kt-tr i{position:absolute;top:0;bottom:0;border-radius:10px;background:#F5B700;transform:scaleX(0);transform-origin:left;transition:transform 1s var(--ease)}
+.kt-fol .kt-tr i{background:#B4BCC8}
+.kt-r.in .kt-tr i,.kt-r.stag.in .kt-tr i{transform:scaleX(1)}
+@media (max-width:760px){.kt-r{grid-template-columns:1fr;gap:8px}.kt-tr{max-width:none}}
+.knote{margin-top:16px;font-size:13.5px;color:#8A93A0}
+.kplans{background:#F2F3F5;color:#1E2228}
+.kplan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:900px){.kplan-grid{grid-template-columns:1fr}}
+.kplan{padding:30px 28px;border-radius:24px;background:#FFFFFF;border:1px solid #E4E7EC}
+.kp-tag{display:inline-block;padding:5px 14px;border-radius:999px;background:#1E2228;color:#F5B700;font:600 13px var(--sans)}
+.kplan strong{display:block;margin-top:22px;font-size:clamp(40px,4vw,54px);font-weight:600;letter-spacing:-.04em;line-height:1;color:#2A3A4F}
+.kplan small{display:block;margin-top:4px;font-size:14px;color:#6B7584}
+.kplan p{margin-top:18px;font-size:15px;line-height:1.55;color:#4A5463}
+.kplan ul{list-style:none;margin:20px 0 0;padding:18px 0 0;border-top:1px solid #EEF0F3;display:grid;gap:10px}
+.kplan li{display:flex;align-items:center;gap:10px;font-size:14.5px;color:#1E2228}
+.kplan li::before{content:"✓";flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#1E2228;color:#F5B700;font-size:11px}
+.kp-pro{background:linear-gradient(160deg,#2A3A4F,#1E2228);border:2px solid #F5B700;color:#F2F3F5}
+.kp-pro .kp-tag{background:#F5B700;color:#1E2228}
+.kp-pro strong{color:#FFFFFF}.kp-pro small,.kp-pro p{color:#B4BCC8}
+.kp-pro ul{border-top-color:rgba(180,188,200,.22)}.kp-pro li{color:#F2F3F5}
+.kp-pro li::before{background:#F5B700;color:#1E2228}
+.kplan-cta{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px;font-size:14.5px;color:#6B7584}
+@media (prefers-reduced-motion: reduce){.kt-tr i{transform:none;transition:none}.kmod{transition:none}}
 </style>
 </head>
 <body>
@@ -759,7 +862,8 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
       <nav aria-label="Seções">
         <a href="#portfolio">Portfólio</a>
         <a href="#capacidades">Soluções</a>
-        <a href="#metodo">Método</a>
+        <a href="#sistema">Sistema</a>
+        <a href="#planos">Planos</a>
         <a href="#contato">Contato</a>
       </nav>
       <a class="navcta" href="#contato">Agendar diagnóstico</a>
@@ -773,7 +877,7 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
     <div class="wrap hero-center">
       <div class="chip"><i></i>Software sob medida para operações físicas</div>
       <h1><span><i>Automação que move</i></span><span><i class="silver">o mundo real.</i></span></h1>
-      <p class="hero-sub">Desenvolvemos <strong>software sob medida</strong> para transportadoras e negócios físicos: TMS, ERP, emissão de CT-e e MDF-e, sites e automação de processos.</p>
+      <p class="hero-sub">Desenvolvemos <strong>software sob medida</strong> para transportadoras e negócios físicos: TMS, ERP, emissão de CT-e e MDF-e e automação de processos.</p>
       <div class="hero-cta">
         <span class="halo"><span class="halo-in"><a class="pill" href="#contato">Agendar diagnóstico <b aria-hidden="true">→</b></a></span></span>
         <a class="ghost" href="#portfolio">Ver projetos</a>
@@ -800,14 +904,14 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
         <div class="hub" aria-hidden="true"><span><svg viewBox="0 0 100 100"><path fill="#F2F3F5" d="M15 14 25 5l9 9v72l-9 9-10-9z"/><path fill="#F5B700" d="M40 50C49 29 67 13 97 4 89 27 70 43 40 50z"/><path fill="#F5B700" d="M40 52C63 56 80 71 91 96 69 86 52 72 40 52z"/></svg></span></div>
         <div class="inspect" id="insp" aria-live="polite" hidden></div>
       </div>
-      <button class="stage" id="st-auto" type="button" style="left:73.75%"><span>⚡</span>Automatizar</button>
+      <button class="stage" id="st-auto" type="button" style="left:73.75%"><span><svg class="sti" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6l-1.5 8 8.5-11h-6z"/></svg></span>Automatizar</button>
     </div>
 
     <div class="pipe-m" aria-hidden="true">
       <div class="pm-row" id="pm-src"></div>
-      <i class="pm-line"></i><span class="stage-m">⇄ Conectar</span><i class="pm-line"></i>
+      <i class="pm-line"></i><span class="stage-m">Conectar</span><i class="pm-line"></i>
       <div class="pm-card"><div class="pm-q" id="pmq"></div><div class="pres" id="pmres"></div><div class="hub hub-m"><span><svg viewBox="0 0 100 100"><path fill="#F2F3F5" d="M15 14 25 5l9 9v72l-9 9-10-9z"/><path fill="#F5B700" d="M40 50C49 29 67 13 97 4 89 27 70 43 40 50z"/><path fill="#F5B700" d="M40 52C63 56 80 71 91 96 69 86 52 72 40 52z"/></svg></span></div></div>
-      <i class="pm-line" style="margin-top:26px"></i><span class="stage-m">⚡ Automatizar</span><i class="pm-line"></i>
+      <i class="pm-line" style="margin-top:26px"></i><span class="stage-m">Automatizar</span><i class="pm-line"></i>
       <div class="pm-row" id="pm-dst"></div>
     </div>
   </section>
@@ -817,16 +921,16 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
       <div class="sec-head rise"><div class="chip live"><i></i>01 — Portfólio</div><h2>Sistemas em <em class="serif">produção.</em></h2><p class="port-sub">Feitos pela Karyvon e usados todo dia por transportadoras. <small>Telas reais dos sistemas; nomes de clientes e números trocados por exemplos.</small></p></div>
       <div class="port-grid">
         <div class="pcase rise">
-          <a class="pframe" href="https://sistemabtl.com.br/" target="_blank" rel="noopener" aria-label="Abrir o Sistema BTL"><div class="pbar"><i></i><i></i><i></i><span>sistemabtl.com.br</span></div>
-            <picture><source srcset="brand/port-btl.webp" type="image/webp"><img src="brand/port-btl.jpg" alt="Dashboard do Sistema BTL, com nomes de clientes trocados por exemplos" width="1400" height="584" loading="lazy" decoding="async"></picture></a>
+          <div class="pframe"><div class="pbar"><i></i><i></i><i></i><span>sistemabtl.com.br</span></div>
+            <div class="pv" data-brand="btl" aria-hidden="true"></div><picture><source srcset="brand/port-btl.webp" type="image/webp"><img src="brand/port-btl.jpg" alt="Dashboard do Sistema BTL, com nomes de clientes trocados por exemplos" width="1400" height="584" loading="lazy" decoding="async"></picture></div>
           <div class="pinfo"><div class="pbrand"><img src="brand/btl.png?v=2" alt="" class="pl-btl" width="52" height="40" loading="lazy"><h3>Sistema BTL</h3></div><p>TMS completo da BTL Express: CT-e, MDF-e, CIOT, embarques, frota e financeiro num lugar só.</p>
-            <ul class="ptags"><li>TMS</li><li>CT-e · MDF-e</li><li>CIOT</li><li>Financeiro</li></ul><div class="plinks"><a class="plink" href="https://sistemabtl.com.br/" target="_blank" rel="noopener">Ver sistema <b aria-hidden="true">↗</b></a></div></div>
+            <ul class="ptags"><li>TMS</li><li>CT-e · MDF-e</li><li>CIOT</li><li>Financeiro</li></ul></div>
         </div>
         <div class="pcase rise">
-          <a class="pframe" href="https://dinizexpress.com.br/" target="_blank" rel="noopener" aria-label="Abrir o site da Diniz Express"><div class="pbar"><i></i><i></i><i></i><span>dinizexpress.com.br</span></div>
-            <picture><source srcset="brand/port-diniz.webp" type="image/webp"><img src="brand/port-diniz.jpg" alt="Dashboard do sistema da Diniz Express, com dados de exemplo" width="1400" height="584" loading="lazy" decoding="async"></picture></a>
+          <div class="pframe"><div class="pbar"><i></i><i></i><i></i><span>diniz.sistemabtl.com.br</span></div>
+            <div class="pv" data-brand="diniz" aria-hidden="true"></div><picture><source srcset="brand/port-diniz.webp" type="image/webp"><img src="brand/port-diniz.jpg" alt="Dashboard do sistema da Diniz Express, com dados de exemplo" width="1400" height="584" loading="lazy" decoding="async"></picture></div>
           <div class="pinfo"><div class="pbrand"><img src="brand/diniz-branco.png" alt="" class="pl-diniz" width="148" height="36" loading="lazy"><h3 class="sr">Diniz Express</h3></div><p>A mesma plataforma implantada para outra transportadora, com marca, cores e dados próprios.</p>
-            <ul class="ptags"><li>Multiempresa</li><li>Marca própria</li><li>Fiscal</li><li>Frota</li></ul><div class="plinks"><a class="plink" href="https://dinizexpress.com.br/" target="_blank" rel="noopener">Ver site <b aria-hidden="true">↗</b></a><a class="plink" href="https://diniz.sistemabtl.com.br/" target="_blank" rel="noopener">Ver sistema <b aria-hidden="true">↗</b></a></div></div>
+            <ul class="ptags"><li>Multiempresa</li><li>Marca própria</li><li>Fiscal</li><li>Frota</li></ul></div>
         </div>
       </div>
     </div>
@@ -845,54 +949,97 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
           <svg class="cico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h11v9H3zM14 9.5h3.6l3.4 3.4v2.6h-7"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>
           <h2>Da coleta à entrega.</h2>
           <ul>
-            <li>Gestão de fretes e coletas<span>TMS</span></li>
-            <li>Integração CT-e e MDF-e<span>FIS</span></li>
-            <li>Frota e custos<span>FRT</span></li>
+            <li>TMS: fretes, coletas e embarques<span>TMS</span></li>
+            <li>Emissão de CT-e, MDF-e e CIOT<span>FIS</span></li>
+            <li>Frota, manutenção e custos<span>FRT</span></li>
           </ul>
         </div>
         <div class="rise">
-          <svg class="cico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h2.4l2.1 10.2h10.3l2-7.2H6.4"/><circle cx="9.5" cy="18.5" r="1.4"/><circle cx="16.5" cy="18.5" r="1.4"/></svg>
-          <h2>Do clique ao balcão.</h2>
+          <svg class="cico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/></svg>
+          <h2>Gestão completa.</h2>
           <ul>
-            <li>Sites institucionais<span>WEB</span></li>
-            <li>Agendamento online<span>AGD</span></li>
-            <li>Catálogo e pedidos<span>CAT</span></li>
-            <li>Estoque, caixa e clientes<span>ERP</span></li>
+            <li>Financeiro e emissão de boletos<span>FIN</span></li>
+            <li>Almoxarifado e estoque<span>EST</span></li>
+            <li>RH e equipe<span>RH</span></li>
+            <li>Relatórios de toda a operação<span>REL</span></li>
           </ul>
         </div>
         <div class="rise">
           <svg class="cico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.2 5.5l-2.4 13"/></svg>
-          <h2>Feito sob medida.</h2>
+          <h2>Integra e automatiza.</h2>
           <ul>
-            <li>SEO e presença no Google<span>SEO</span></li>
-            <li>Software sob medida<span>DEV</span></li>
+            <li>Integração com ERP e planilhas<span>INT</span></li>
+            <li>Avisos e relatórios no WhatsApp<span>ZAP</span></li>
             <li>Automação de processos<span>AUT</span></li>
+            <li>Banco de dados com backup<span>DB</span></li>
           </ul>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="method" id="metodo">
-    <svg class="hairs h1" viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true"><path d="M0 198H368q24 0 24-24V0"/><path d="M852 0v54q0 24 24 24h292q24 0 24 24v30q0 24 24 24h224"/></svg>
+  <section class="kprod" id="sistema">
     <div class="wrap">
-      <div class="sec-head rise"><div class="chip live"><i></i>03 — Método</div><h2>Quatro etapas. Nenhuma <em class="serif">surpresa.</em></h2></div>
-      <svg class="flow" viewBox="0 0 1200 4" preserveAspectRatio="none" aria-hidden="true"><path class="ftr" d="M0 2H1200"/><path class="fpl" d="M0 2H1200"/></svg>
-      <div class="steps">
-        <div class="step"><div class="label">01</div><h3>Diagnóstico</h3><p>Mapeamento de processos e gargalos.</p></div>
-        <div class="step"><div class="label">02</div><h3>Protótipo</h3><p>Fluxo validado antes da primeira linha de código.</p></div>
-        <div class="step"><div class="label">03</div><h3>Construção</h3><p>Sprints curtos, entregas visíveis.</p></div>
-        <div class="step"><div class="label">04</div><h3>Implantação</h3><p>Deploy, migração de dados e equipe treinada.</p></div>
+      <div class="sec-head rise"><div class="chip live"><i></i>03 — O sistema</div><h2>Tudo o que a transportadora usa, <em class="serif">num lugar só.</em></h2><p class="kprod-sub">16 módulos que já rodam todo dia em operação real. Cada empresa entra com os seus dados, a sua marca e as suas cores.</p></div>
+      <div class="kmods">
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h26l12 12v40a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/><path d="M44 8v12h12"/><path d="M24 32h22M24 41h22M24 50h12"/><circle cx="50" cy="52" r="9" fill="#F5B700" stroke="#F5B700"/><path d="M46 52l3 3 5-6" stroke="#1E2228"/></svg><div><h3>CT-e e MDF-e</h3><p>Emissão e DACTE no sistema</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="36" r="12" fill="#F5B700" stroke="#F5B700"/><circle cx="24" cy="36" r="4" fill="#FFFFFF" stroke="#FFFFFF"/><path d="M36 36h26M54 36v9M46 36v6"/></svg><div><h3>CIOT</h3><p>Gerado e gravado no documento</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 8l22 8v18c0 14-9 24-22 30C23 58 14 48 14 34V16z"/><path d="M26 36l7 7 13-14" stroke="#F5B700" stroke-width="5"/></svg><div><h3>Averbação</h3><p>Seguro ligado à emissão</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="56" height="44" rx="5"/><path d="M18 24v24M24 24v24M36 24v24M48 24v24M54 24v24"/><path d="M30 24v24M42 24v24" stroke="#F5B700" stroke-width="5"/></svg><div><h3>Emissão de boleto</h3><p>Cobrança do frete por boleto</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="31.75" y="29.75" width="28.5" height="11.5" fill="#F5B700" stroke="none"/><rect x="10" y="14" width="52" height="44" rx="5"/><path d="M10 28h52M10 43h52M30 14v44"/></svg><div><h3>Tabela de frete</h3><p>Importada da planilha do cliente</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h36v30H6z" fill="#F5B700" stroke="#F5B700"/><path d="M42 28h12l10 10v10H42z"/><path d="M6 48h58"/><circle cx="18" cy="52" r="6" fill="#FFFFFF"/><circle cx="52" cy="52" r="6" fill="#FFFFFF"/></svg><div><h3>Embarques</h3><p>Posição de carga do dia</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="38" y="36" width="14" height="12" rx="2" fill="#F5B700" stroke="#F5B700"/><rect x="10" y="14" width="52" height="46" rx="5"/><path d="M10 27h52M24 8v11M48 8v11"/></svg><div><h3>Agenda de descarga</h3><p>Horários controlados no sistema</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="12" width="40" height="52" rx="5"/><rect x="26" y="7" width="20" height="10" rx="3" fill="#F5B700" stroke="#F5B700"/><path d="M24 32l3 3 6-6M38 32h10M24 47l3 3 6-6M38 47h10"/></svg><div><h3>Ordem de coleta</h3><p>Controle das coletas no sistema</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 64S16 46 16 30a20 20 0 0 1 40 0c0 16-20 34-20 34z"/><circle cx="36" cy="30" r="8" fill="#F5B700" stroke="#F5B700"/></svg><div><h3>Rastreamento</h3><p>Onde cada veículo está agora</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="10" width="28" height="52" rx="4"/><rect x="18" y="17" width="16" height="13" rx="2" fill="#F5B700" stroke="#F5B700"/><path d="M8 62h36M40 26h8l6 6v20a4 4 0 0 0 8 0V24l-8-8"/></svg><div><h3>Combustível</h3><p>Integra com Rede Frota, Gasola</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="20" r="11" fill="#F5B700" stroke="#F5B700"/><path d="M8 62h56"/><path d="M16 56V42M30 56V32M44 56V40" stroke-width="7"/></svg><div><h3>Financeiro</h3><p>Completo: pagar, receber e caixa</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="48" cy="24" r="8" fill="#F5B700" stroke="#F5B700"/><path d="M36 58c0-9 5-15 12-15s14 6 14 15" stroke="#F5B700"/><circle cx="24" cy="24" r="8"/><path d="M10 58c0-9 6-15 14-15s14 6 14 15"/></svg><div><h3>RH</h3><p>Equipe, motoristas e folha</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20l24 12v28L12 48z" fill="#F5B700" stroke="none"/><path d="M36 8l24 12v28L36 60 12 48V20z"/><path d="M12 20l24 12 24-12M36 32v28"/></svg><div><h3>Almoxarifado</h3><p>Estoque de peças e materiais</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="8" width="44" height="56" rx="5"/><path d="M24 20h24"/><path d="M24 52V42M44 52V38" stroke-width="6"/><path d="M34 52V30" stroke="#F5B700" stroke-width="6"/></svg><div><h3>Relatórios</h3><p>Completos, de toda a operação</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="36" cy="16" rx="22" ry="8" fill="#F5B700" stroke="#F5B700"/><path d="M14 16v40c0 4.4 9.8 8 22 8s22-3.6 22-8V16"/><path d="M14 36c0 4.4 9.8 8 22 8s22-3.6 22-8"/></svg><div><h3>Banco de dados</h3><p>Backup automático a cada 6 horas</p></div></div>
+<div class="kmod rise"><svg class="kmi" aria-hidden="true" viewBox="0 0 72 72" fill="none" stroke="#2A3A4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 10c14.4 0 26 10 26 23s-11.6 23-26 23c-3.4 0-6.6-.5-9.6-1.5L12 60l4-11.5C12.3 44.4 10 38.9 10 33 10 20 21.6 10 36 10z"/><circle cx="26" cy="33" r="3" fill="#F5B700" stroke="#F5B700"/><circle cx="36" cy="33" r="3" fill="#F5B700" stroke="#F5B700"/><circle cx="46" cy="33" r="3" fill="#F5B700" stroke="#F5B700"/></svg><div><h3>WhatsApp</h3><p>Relatórios e avisos no zap</p></div></div>
       </div>
+      <div class="korig rise">
+        <div><p class="keye">De onde vem</p><h3>Nasceu dentro de uma transportadora.</h3><p>Cada tela foi feita para a rotina real: emissão fiscal, CIOT, frota e embarque. Não é um sistema genérico adaptado para transporte.</p></div>
+        <div class="kstat"><strong>1 sistema</strong><span>várias empresas, cada uma com seus dados, sua marca e suas cores. A segunda transportadora já roda assim.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="method kimpl" id="metodo">
+    <div class="wrap">
+      <div class="sec-head rise"><div class="chip live"><i></i>04 — Implantação</div><h2>Do contrato à operação em <em class="serif">30 a 40 dias.</em></h2><p class="kprod-sub">A transportadora sai emitindo CT-e, MDF-e e CIOT, com os dados importados e a equipe treinada.</p></div>
+      <div class="ktime">
+<div class="kt-r rise"><b>Dias 1–3</b><div><h3>Diagnóstico da operação</h3><p>Como a empresa emite, cobra e controla hoje.</p></div><span class="kt-tr"><i style="left:0.0%;width:7.5%"></i></span></div>
+<div class="kt-r rise"><b>Dias 4–7</b><div><h3>Configuração fiscal e certificado</h3><p>Certificado digital, séries, SEFAZ e seguradora.</p></div><span class="kt-tr"><i style="left:7.5%;width:10.0%"></i></span></div>
+<div class="kt-r rise"><b>Dias 8–14</b><div><h3>Cadastros e importação de dados</h3><p>Clientes, veículos, motoristas e tabela de frete vindos das planilhas.</p></div><span class="kt-tr"><i style="left:17.5%;width:17.5%"></i></span></div>
+<div class="kt-r rise"><b>Dias 15–20</b><div><h3>Integrações e testes de emissão</h3><p>CIOT, averbação, WhatsApp e CT-e de teste.</p></div><span class="kt-tr"><i style="left:35.0%;width:15.0%"></i></span></div>
+<div class="kt-r rise"><b>Dias 21–24</b><div><h3>Treinamento da equipe</h3><p>Cada pessoa aprende a tela que vai usar.</p></div><span class="kt-tr"><i style="left:50.0%;width:10.0%"></i></span></div>
+<div class="kt-r rise"><b>Dias 25–30</b><div><h3>Operação assistida</h3><p>A equipe emite de verdade, com a gente do lado.</p></div><span class="kt-tr"><i style="left:60.0%;width:15.0%"></i></span></div>
+<div class="kt-r rise kt-fol"><b>Dias 31–40</b><div><h3>Folga para ajustes</h3><p>Margem para imprevistos, sem atrasar a entrega.</p></div><span class="kt-tr"><i style="left:75.0%;width:25.0%"></i></span></div>
+      </div>
+      <p class="knote rise">O prazo muda conforme o tamanho da frota e a organização dos dados de cada cliente.</p>
+    </div>
+  </section>
+
+  <section class="kplans" id="planos">
+    <div class="wrap">
+      <div class="sec-head rise"><div class="chip live"><i></i>05 — Planos</div><h2>Um plano para cada <em class="serif">tamanho de frota.</em></h2><p class="kprod-sub">Implantação feita uma vez. Depois, mensalidade por placa, que acompanha o crescimento da frota.</p></div>
+      <div class="kplan-grid">
+<div class="kplan rise"><span class="kp-tag">Start</span><strong>até 50</strong><small>placas</small><p>Para quem está começando a organizar a operação.</p><ul><li>Todos os 16 módulos</li><li>Mensalidade por placa</li><li>Suporte e atualizações</li></ul></div>
+<div class="kplan rise kp-pro"><span class="kp-tag">Pro</span><strong>51 a 100</strong><small>placas</small><p>A frota já é grande e a emissão é diária.</p><ul><li>Todos os 16 módulos</li><li>Mensalidade por placa</li><li>Suporte e atualizações</li></ul></div>
+<div class="kplan rise"><span class="kp-tag">Enterprise</span><strong>101 a 200</strong><small>placas</small><p>Várias filiais, muitas viagens por dia.</p><ul><li>Todos os 16 módulos</li><li>Mensalidade por placa</li><li>Suporte e atualizações</li></ul></div>
+      </div>
+      <div class="kplan-cta rise"><a class="navcta" href="#contato">Pedir uma proposta</a><span>A proposta sai depois do diagnóstico, com o tamanho real da operação.</span></div>
     </div>
   </section>
 
   <section class="faq" id="faq">
     <svg class="hairs h1" viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true"><path d="M0 198H368q24 0 24-24V0"/><path d="M852 0v54q0 24 24 24h292q24 0 24 24v30q0 24 24 24h224"/></svg>
     <div class="wrap">
-      <div class="sec-head rise"><div class="chip live"><i></i>04 — Perguntas</div><h2>O que perguntam antes de <em class="serif">começar.</em></h2></div>
+      <div class="sec-head rise"><div class="chip live"><i></i>06 — Perguntas</div><h2>O que perguntam antes de <em class="serif">começar.</em></h2></div>
       <div class="faq-list">
-        <details><summary>O que a Karyvon faz?</summary><p>Desenvolve software sob medida para operações físicas: TMS, ERP, integrações fiscais (CT-e, MDF-e), sites e automação de processos.</p></details>
+        <details><summary>O que a Karyvon faz?</summary><p>Desenvolve software sob medida para operações físicas: TMS, ERP, integrações fiscais (CT-e, MDF-e) e automação de processos.</p></details>
         <details><summary>Funciona com os sistemas que eu já uso?</summary><p>Sim. Integramos por API com o que já roda na sua operação, sem precisar jogar nada fora.</p></details>
         <details><summary>Quanto tempo leva um projeto?</summary><p>Depende do escopo. O prazo e o investimento saem do diagnóstico, antes de qualquer linha de código.</p></details>
         <details><summary>Como começa?</summary><p>Com uma reunião de diagnóstico. Mapeamos o fluxo, os gargalos e as integrações, e você recebe uma proposta clara.</p></details>
@@ -928,8 +1075,8 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
       <p>Software sob medida para transportadoras e negócios físicos.</p>
       <a class="pill" href="#contato">Agendar diagnóstico <b aria-hidden="true">→</b></a>
     </div>
-    <div class="foot-col"><h4>Soluções</h4><a href="#capacidades">TMS e gestão de fretes</a><a href="#capacidades">CT-e e MDF-e</a><a href="#capacidades">ERP, estoque e caixa</a><a href="#capacidades">Sites e SEO</a></div>
-    <div class="foot-col"><h4>Empresa</h4><a href="#metodo">Método</a><a href="#portfolio">Portfólio</a><a href="#faq">Perguntas frequentes</a></div>
+    <div class="foot-col"><h4>Soluções</h4><a href="#capacidades">TMS e gestão de fretes</a><a href="#capacidades">CT-e e MDF-e</a><a href="#capacidades">Financeiro e estoque</a><a href="#capacidades">Integrações e automação</a></div>
+    <div class="foot-col"><h4>Empresa</h4><a href="#sistema">O sistema</a><a href="#metodo">Implantação</a><a href="#planos">Planos</a><a href="#portfolio">Portfólio</a><a href="#faq">Perguntas frequentes</a></div>
     <div class="foot-col"><h4>Contato</h4><a href="#contato">contato@karyvon.com.br</a><a href="#contato">Formulário</a></div>
   </div>
   <div class="wrap foot-bot"><span>© 2026 Karyvon · CNPJ 65.174.671/0001-52</span><span>Feito no Brasil</span></div>
@@ -1002,7 +1149,7 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
     {lb:'Custo por km fora da média',q:'Mostrar <strong>veículos</strong> com <strong>custo/km acima da média</strong> no mês',src:['gps','xls','erp'],dst:['bi','fin'],r:[['VE','1D23','R$ 3,98/km'],['VE','7K41','R$ 3,87/km'],['VE','2B90','R$ 3,71/km'],['VE','5M18','R$ 3,66/km',1],['VE','9P03','R$ 3,61/km',1]]},
     {lb:'Entregas atrasadas',q:'Avisar no <strong>WhatsApp</strong> os clientes com <strong>entrega atrasada</strong>',src:['gps','zap','erp'],dst:['cli','bi'],r:[['CL','A','Cliente Alfa'],['CL','B','Cliente Beta'],['CL','G','Cliente Gama'],['CL','D','Cliente Delta',1],['CL','E','Cliente Épsilon',1]]}
   ];
-  var cur=0,hov=null,sel=null,stg=null,auto=null;
+  var cur=0,hov=null,sel=null,stg=null,auto=null,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   var g=document.getElementById('pipe-paths'),NS='http://www.w3.org/2000/svg';
   function mk(d,cls){var p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('class',cls);g.appendChild(p);return p}
   var paths=LP.concat(RP).map(function(s){s.tr=mk(s.d,'tr');s.pl=mk(s.d,'pl'+(s.s==='R'?' r':''));if(s.s==='R')s.pl.style.animationDuration='2.9s';return s});
@@ -1014,7 +1161,7 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
   function stage(id,v){var b=document.getElementById(id);b.onmouseenter=function(){stg=v;draw()};b.onmouseleave=function(){stg=null;draw()};b.onclick=function(){stg=stg===v?null:v;draw()}}
   stage('st-con','L');stage('st-auto','R');
   var insp=document.getElementById('insp');
-  function chips(p){return p.r.map(function(x,i){return '<span class="chipr'+(x[3]?' dim':'')+'" style="animation-delay:'+(i*.06)+'s">'+(x[0]==='CL'?x[2]:x[1]+(x[2]?' <small>'+x[2]+'</small>':''))+'</span>'}).join('')}
+  function chips(p,anim){return p.r.map(function(x,i){var d=anim?(.95+i*.11):(i*.06);return '<span class="chipr'+(x[3]?' dim':'')+'" style="animation-delay:'+d.toFixed(2)+'s">'+(x[0]==='CL'?x[2]:x[1]+(x[2]?' <small>'+x[2]+'</small>':''))+(anim&&!x[3]?'<i class="ok" style="animation-delay:'+(2.35+i*.12).toFixed(2)+'s"></i>':'')+'</span>'}).join('')}
   function draw(){
     var p=PRE[cur],f=hov||sel;
     paths.forEach(function(s){var on=stg?s.s===stg:f?s.n.indexOf(f)>=0:s.n.some(function(id){return (s.s==='L'?p.src:p.dst).indexOf(id)>=0});s.tr.classList.toggle('on',on);s.pl.classList.toggle('on',on)});
@@ -1023,14 +1170,25 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
     if(fn){insp.hidden=false;insp.innerHTML='<i></i>'+fn.n+' <small>'+fn.c+' · '+fn.s+'</small>'}else insp.hidden=true;
   }
   var pres=document.getElementById('pres'),pmres=document.getElementById('pmres'),pqt=document.getElementById('pq-t'),pnt=document.getElementById('pn-t'),pm=document.getElementById('pm'),pn=document.getElementById('pn'),pmq=document.getElementById('pmq');
-  function setP(i){cur=i;var p=PRE[i];pqt.innerHTML=p.q;pmq.innerHTML=p.q;pres.innerHTML=chips(p);pmres.innerHTML=chips({r:p.r.slice(0,3)});pnt.textContent=(i+1)+'/'+PRE.length;
-    pm.innerHTML=PRE.map(function(x,k){return '<button type="button" role="option" aria-selected="'+(k===i)+'" data-k="'+k+'">'+x.lb+'<small>'+x.r.length+' itens</small></button>'}).join('');draw()}
+  var phT=[];
+  function ping(ids){ids.forEach(function(id){var b=btn[id];if(!b)return;b.classList.remove('ping');void b.offsetWidth;b.classList.add('ping')})}
+  function run(p){
+    phT.forEach(clearTimeout);phT=[];
+    if(reduce){pipe.setAttribute('data-phase','idle');return}
+    pipe.setAttribute('data-phase','in');ping(p.src);
+    pqt.classList.remove('typing');void pqt.offsetWidth;pqt.classList.add('typing');
+    phT.push(setTimeout(function(){pipe.setAttribute('data-phase','work')},1150));
+    phT.push(setTimeout(function(){pipe.setAttribute('data-phase','out');ping(p.dst)},2300));
+    phT.push(setTimeout(function(){pipe.setAttribute('data-phase','idle')},4300));
+  }
+  function setP(i){cur=i;var p=PRE[i];pqt.innerHTML=p.q;pmq.innerHTML=p.q;pres.innerHTML=chips(p,!reduce);pmres.innerHTML=chips({r:p.r.slice(0,3)});pnt.textContent=(i+1)+'/'+PRE.length;
+    pm.innerHTML=PRE.map(function(x,k){return '<button type="button" role="option" aria-selected="'+(k===i)+'" data-k="'+k+'">'+x.lb+'<small>'+x.r.length+' itens</small></button>'}).join('');draw();run(p)}
   document.getElementById('pq').onclick=function(){stop();setP((cur+1)%PRE.length)};
   pn.onclick=function(){var o=pm.hidden;pm.hidden=!o;pn.setAttribute('aria-expanded',String(o))};
   pm.onclick=function(e){var b=e.target.closest('button');if(!b)return;stop();setP(+b.dataset.k);pm.hidden=true;pn.setAttribute('aria-expanded','false')};
   document.addEventListener('click',function(e){if(!e.target.closest('.prompt')){pm.hidden=true;pn.setAttribute('aria-expanded','false')}});
   function stop(){if(auto){clearInterval(auto);auto=null}}
-  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  all.forEach(function(n,k){btn[n.id].style.animationDelay=(-(k*0.7)).toFixed(1)+'s'});
   if(!reduce)auto=setInterval(function(){if(!pipe.classList.contains('paused')&&!hov&&!sel)setP((cur+1)%PRE.length)},6000);
   try{new IntersectionObserver(function(es){pipe.classList.toggle('paused',!es[0].isIntersecting)}).observe(pipe)}catch(e){}
   setP(0);
@@ -1045,11 +1203,41 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
 <script>
 (function(){
   if(!('IntersectionObserver' in window))return;
-  var groups=[].slice.call(document.querySelectorAll('.steps,.faq-list,.hero-cta,.foot-grid'));
+  var groups=[].slice.call(document.querySelectorAll('.steps,.faq-list,.hero-cta,.foot-grid,.ktime'));
   groups.forEach(function(g){[].slice.call(g.children).forEach(function(c,i){c.classList.add('stag');c.style.transitionDelay=(i*.09)+'s'})});
   var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){[].slice.call(x.target.children).forEach(function(c){c.classList.add('in')});io.unobserve(x.target)}})},{rootMargin:'0px 0px -10% 0px'});
   groups.forEach(function(g){io.observe(g)});
   var sb=document.querySelector('.segbar');if(sb)new IntersectionObserver(function(es){sb.classList.toggle('off',!es[0].isIntersecting)}).observe(sb);
+})();
+</script>
+<script>
+/* PORT_VIDEO_V2: telas reais, câmera em capítulos */
+(function(){
+  var CH=[{lab:'Visão geral',s:1,c:[.5,.5],p:[.24,.37]},
+          {lab:'Indicadores',s:1.6,c:[.5,.55],p:[.45,.53]},
+          {lab:'Movimento',s:1.75,c:[.42,.82],p:[.64,.8]},
+          {lab:'Últimos CT-e',s:2.1,c:[.86,.82],p:[.83,.75]}],DUR=4200;
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function cl(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+  [].forEach.call(document.querySelectorAll('.pv[data-brand]'),function(el){
+    var fr=el.closest('.pframe'),img=fr.querySelector('picture img'),src=fr.querySelector('picture source');
+    el.innerHTML='<div class="pv-cam"><img alt="" src="'+(src?src.getAttribute('srcset'):img.getAttribute('src'))+'" decoding="async"></div><span class="pv-cur"><svg viewBox="0 0 24 24"><path d="M4 2.5l15 8.6-6.6 1.6 3.6 7.1-2.8 1.4-3.6-7.1L4.8 19z"/></svg></span>';
+    var bar=document.createElement('div');bar.className='pv-bar';bar.style.setProperty('--dur',DUR+'ms');
+    bar.innerHTML=CH.map(function(c){return '<span class="pv-seg">'+c.lab+'<i></i></span>'}).join('');
+    fr.appendChild(bar);fr.classList.add('pv-on');
+    var cam=el.firstChild,cur=el.querySelector('.pv-cur'),segs=[].slice.call(bar.children),i=0,T=[],on=false;
+    function show(k){
+      var c=CH[k],tx=cl(.5-c.c[0]*c.s,1-c.s,0),ty=cl(.5-c.c[1]*c.s,1-c.s,0);
+      cam.style.transform='translate('+(tx*100)+'%,'+(ty*100)+'%) scale('+c.s+')';
+      var W=el.clientWidth,H=el.clientHeight;
+      cur.style.transform='translate('+((c.p[0]*c.s+tx)*W)+'px,'+((c.p[1]*c.s+ty)*H)+'px)';
+      segs.forEach(function(g,n){g.classList.toggle('ok',n<k);g.classList.remove('on')});void segs[k].offsetWidth;segs[k].classList.add('on');
+    }
+    function step(){show(i);T.push(setTimeout(function(){cur.classList.remove('clk');void cur.offsetWidth;cur.classList.add('clk')},1700));T.push(setTimeout(function(){i=(i+1)%CH.length;step()},DUR))}
+    show(0);if(reduce)return;
+    function run(v){if(v===on)return;on=v;el.classList.toggle('pz',!v);bar.classList.toggle('pz',!v);T.forEach(clearTimeout);T=[];if(v)step()}
+    if('IntersectionObserver' in window)new IntersectionObserver(function(es){run(es[0].isIntersecting)},{threshold:.3}).observe(el);else run(true);
+  });
 })();
 </script>
 </body>
