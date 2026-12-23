@@ -16,7 +16,7 @@
 <link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
 <link rel="alternate icon" type="image/png" href="brand/favicon.png">
 <link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=c37f50f9">
+<link rel="stylesheet" href="assets/site.css?v=ba3e22e8">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Karyvon","url":"https://karyvon.com.br/","logo":"https://karyvon.com.br/brand/favicon.png","email":"contato@karyvon.com.br","taxID":"65.174.671/0001-52"}</script>
 <style id="kv-bloqueio">
 html,body,body *{-webkit-user-select:none!important;-moz-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
@@ -84,18 +84,17 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <canvas id="palco" aria-hidden="true"></canvas>
-<div id="clarao" aria-hidden="true"></div>
 
 <header class="nav" id="nav">
   <a class="marca" href="#topo" aria-label="Karyvon, início"><img class="m-clara" src="assets/logo-branca.webp" alt="" width="1400" height="281"><img class="m-escura" src="assets/logo-escura.webp" alt="" width="1400" height="281"></a>
   <nav aria-label="Seções">
-    <a href="#operacao">Operação</a><a href="#portfolio">Portfólio</a><a href="#sistema">Sistema</a><a href="#implantacao">Implantação</a><a href="#planos">Planos</a>
+    <a href="#numeros">Números</a><a href="#operacao">Operação</a><a href="#portfolio">Portfólio</a><a href="#sistema">Sistema</a><a href="#implantacao">Implantação</a><a href="#planos">Planos</a>
   </nav>
   <a class="bt bt-p" href="#contato" data-agenda><span>Agendar<em> diagnóstico</em></span></a>
   <button class="menu-bt" type="button" aria-expanded="false" aria-controls="menu"><span>Menu</span></button>
 </header>
 <div class="menu" id="menu" hidden>
-  <a href="#operacao">Operação</a><a href="#portfolio">Portfólio</a><a href="#sistema">Sistema</a><a href="#implantacao">Implantação</a><a href="#planos">Planos</a><a href="#contato">Contato</a>
+  <a href="#numeros">Números</a><a href="#operacao">Operação</a><a href="#portfolio">Portfólio</a><a href="#sistema">Sistema</a><a href="#implantacao">Implantação</a><a href="#planos">Planos</a><a href="#contato">Contato</a>
 </div>
 
 <main id="conteudo">
@@ -108,21 +107,26 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
     </div>
   </section>
 
-  <section class="cap origem" id="origem" data-cena="origem" aria-label="De onde vem o nome Karyvon">
-    <div class="fixo">
-      <div class="batida" data-de="0" data-ate=".3"><h2>Kary</h2><p class="etim">do grego <em>káryon</em>: núcleo, semente</p><p>O pilar do símbolo. Estrutura firme, formada de dentro para fora, feita para sustentar o que vem depois.</p></div>
-      <div class="batida" data-de=".34" data-ate=".6"><h2>von</h2><p class="etim">do alemão <em>von</em>: vindo de</p><p>O ponto de origem, onde as folhas nascem. Todo projeto nosso começa ali: entendendo como a empresa trabalha hoje.</p></div>
-      <div class="batida" data-de=".64" data-ate=".9"><h2>Karyvon</h2><p class="etim">vindo do núcleo</p><p>O núcleo é a sua operação. O sistema nasce dela e cresce com ela.</p></div>
+  <section class="claro nums" id="numeros" data-cobre>
+    <div class="cx">
+      <h2>Em sete semanas, <span class="nb">148 CT-es</span> autorizados.</h2>
+      <div class="n-topo">
+        <p>É a operação da BTL Express, uma transportadora de verdade, emitindo pelo sistema que a Karyvon fez.</p>
+        <dl><div><dt>CT-es</dt><dd>148</dd></div><div><dt>MDF-es</dt><dd>81</dd></div><div><dt>CIOTs</dt><dd>54</dd></div></dl>
+      </div>
+      <div class="n-gr">
+        <figure class="g-a"><figcaption><h3>A emissão, semana a semana</h3><p>CT-es autorizados por semana, pelo dia de início. A última ainda está em andamento.</p></figcaption><div id="g-semanas"></div></figure>
+        <figure class="g-c"><figcaption><h3>Para onde a carga vai</h3><p>CT-es por estado de destino. Cada hexágono é um estado; quanto mais escuro, mais CT-es.</p></figcaption><div id="g-mapa"></div></figure>
+        <figure class="g-b"><figcaption><h3>O pico é às 11 da manhã</h3><p>CT-es por hora de emissão.</p></figcaption><div id="g-horas"></div></figure>
+      </div>
+      <p class="fonte">Fonte: Sistema BTL. CT-es de produção autorizados pela SEFAZ de 4 de novembro a 22 de dezembro de 2026, sem os cancelados. Um CT-e não tem hora registrada.</p>
+      <details class="tab"><summary>Ver os números em tabela</summary><div id="g-tabelas"></div></details>
     </div>
   </section>
 
   <section class="cap estrada" id="operacao" data-cena="estrada" aria-label="Da coleta ao faturamento">
     <div class="fixo">
-      <div class="est-tx">
-        <h2>Uma viagem, <br>um sistema só.</h2>
-        <div class="etapas" id="etapas"></div>
-      </div>
-      <ol class="rota" id="rota"></ol>
+      <div class="est-tx"><h2>Uma viagem, um sistema só.</h2><ol class="etapas" id="etapas"></ol></div>
     </div>
   </section>
 
@@ -137,24 +141,25 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
     </div>
   </section>
 
-  <section class="cap anel" id="sistema" data-cena="anel" aria-label="Os 16 módulos do sistema">
-    <div class="fixo">
-      <div class="anel-tx"><h2>16 módulos em volta do mesmo núcleo.</h2><div class="mod" id="mod"></div></div>
-      <ol class="mods" id="mods"></ol>
+  <section class="claro mods" id="sistema" data-cobre>
+    <div class="cx">
+      <div class="tit"><h2>16 módulos, prontos para a sua operação.</h2><p>Tudo o que a transportadora usa no dia, num sistema só. Os três planos têm todos eles.</p></div>
+      <div class="quadro" id="quadro"></div>
+    </div>
+  </section>
+
+  <section class="hist" id="historia" data-cobre>
+    <img src="assets/estrada.webp" alt="" width="2400" height="1350" loading="lazy" decoding="async">
+    <div class="cx">
+      <h2>Nasceu dentro de uma transportadora.</h2>
+      <div class="hist-c">
+        <p>Cada tela foi feita para a rotina real: emissão fiscal, CIOT, frota e embarque. Não é um sistema genérico adaptado para transporte.</p>
+        <p>Cada transportadora recebe o próprio sistema, independente, com a sua marca, as suas cores e os seus dados.</p>
+      </div>
     </div>
   </section>
 
   <div class="claro" data-cobre>
-    <section class="hist" id="historia">
-      <div class="cx">
-        <h2>Nasceu dentro de uma transportadora.</h2>
-        <div class="hist-c">
-          <p>Cada tela foi feita para a rotina real: emissão fiscal, CIOT, frota e embarque. Não é um sistema genérico adaptado para transporte.</p>
-          <p>Cada transportadora recebe o próprio sistema, independente, com a sua marca, as suas cores, os seus dados e as telas ajustadas à operação. Nada fica dentro de um sistema principal.</p>
-        </div>
-      </div>
-    </section>
-
     <section class="impl" id="implantacao">
       <div class="cx">
         <div class="tit"><h2>Do contrato à operação em 30 a 40 dias.</h2><p>A transportadora sai emitindo CT-e, MDF-e e CIOT, com os dados importados e a equipe treinada.</p></div>
@@ -184,6 +189,15 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
           <details><summary>Quanto tempo leva?</summary><p>Para transportadoras, de 30 a 40 dias entre o contrato e a operação. O prazo certo e o investimento saem do diagnóstico, antes de qualquer linha de código.</p></details>
           <details><summary>Como começa?</summary><p>Com uma reunião de diagnóstico. Mapeamos o fluxo, os gargalos e as integrações, e você recebe uma proposta clara.</p></details>
         </div>
+      </div>
+    </section>
+
+    <section class="nome" id="nome">
+      <div class="cx nome-g">
+        <svg viewBox="8 0 94 100" role="img" aria-label="Símbolo da Karyvon"><path fill="#1E2228" d="M15 14 25 5l9 9v72l-9 9-10-9z"/><path fill="#F5B700" d="M40 50C49 29 67 13 97 4 89 27 70 43 40 50z"/><path fill="#F5B700" d="M40 52C63 56 80 71 91 96 69 86 52 72 40 52z"/></svg>
+        <div><h2>Karyvon quer dizer “vindo do núcleo”.</h2>
+          <dl><div><dt>Kary</dt><dd>Do grego <em>káryon</em>: núcleo, semente. É o pilar do símbolo, a estrutura que sustenta o resto.</dd></div><div><dt>von</dt><dd>Do alemão <em>von</em>: vindo de. É o ponto de onde as folhas nascem.</dd></div></dl>
+          <p>O núcleo é a sua operação. O sistema nasce dela e cresce com ela.</p></div>
       </div>
     </section>
   </div>
@@ -231,6 +245,7 @@ img,svg,video,canvas,picture{-webkit-user-drag:none!important;user-drag:none!imp
   </form>
   <div id="ag-s3" hidden><h3>Falta só enviar o e-mail.</h3><p id="ag-ok"></p><div class="ag-pe"><a class="lk" id="ag-mail" href="mailto:contato@karyvon.com.br">Abrir o e-mail de novo</a><button type="button" class="bt bt-e" id="ag-fim"><span>Fechar</span></button></div></div>
 </dialog>
-<script type="module" src="assets/site.js?v=c37f50f9"></script>
+<div id="dica" role="status" hidden></div>
+<script type="module" src="assets/site.js?v=ba3e22e8"></script>
 </body>
 </html>
